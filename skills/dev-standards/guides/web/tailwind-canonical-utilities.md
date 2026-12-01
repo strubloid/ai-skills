@@ -1,6 +1,6 @@
 ---
 name: tailwind-canonical-utilities
-description: Use when writing, editing, or reviewing Tailwind v4 utility classes. Converts on-scale arbitrary `[Npx]` / `[Nrem]` values to the native `<utility>-<number>` form (e.g. `h-[400px]` → `h-100`, `text-[12px]` → `text-3`, `translate-x-[2.5rem]` → `translate-x-10`). Leaves true arbitrary values (colors, calc(), complex grids, shadows with var(), property lists, ARIA/data attribute selectors) alone and respects files owned by a component generator.
+description: Use when writing, editing, or reviewing Tailwind v4 utility classes and variants. Prefer canonical spacing utilities and built-in selectors such as `**:data-[state=open]:...` over equivalent arbitrary variants. Keep true arbitrary values (colors, calc(), complex grids, shadows with var(), property lists) and respect files owned by a component generator.
 ---
 
 # Tailwind canonical classes (v4)
@@ -41,6 +41,41 @@ Every utility driven by `--spacing`, including (not exhaustive):
 - Borders & rings: `border-*`, `border-t-*`, `ring-*`, `outline-*`
 - Radius: `rounded-*`, `rounded-t-*`, etc.
 
+## Prefer built-in selector variants over arbitrary variants
+
+Tailwind v4 provides canonical variants for common descendant and attribute
+selectors. Prefer these when they express the same selector:
+
+| Arbitrary variant form | Canonical v4 variant form |
+|---|---|
+| `[&_[data-sticky-header=true]]:sticky` | `**:data-[sticky-header=true]:sticky` |
+| `[&_[data-state=open]]:block` | `**:data-[state=open]:block` |
+| `[&>*]:rounded-md` | `*:rounded-md` |
+
+`**:` targets all descendants; `*:` targets direct children. `data-[name=value]:`
+and `aria-[name=value]:` are built-in data/ARIA variant forms, not a reason to
+wrap the entire selector in `[&...]`.
+
+```tsx
+<div className="**:data-[sticky-header=true]:sticky">
+  <div data-sticky-header="true">...</div>
+</div>
+```
+
+Keep an arbitrary variant when it expresses a selector the built-in variants
+cannot represent (for example, a specific combinator, pseudo-class, or
+parent-relative selector). Do not rewrite selectors mechanically: confirm the
+generated selector still targets the same elements. Arbitrary attribute values
+such as `data-[state=open]:...` remain valid when the value does not have a
+named variant. The bracketed selector form is still supported; prefer the
+canonical variant because the relationship is clearer and less verbose, not
+because Tailwind has deprecated arbitrary variants.
+
+Official references (checked against Tailwind CSS v4.3 on 2026-12-01):
+
+- [Hover, focus, and other states](https://tailwindcss.com/docs/hover-focus-and-other-states#child-selectors)
+- [Arbitrary variants](https://tailwindcss.com/docs/adding-custom-styles#arbitrary-variants)
+
 ## What stays arbitrary
 
 These don't have a canonical numeric form. Leave them:
@@ -53,9 +88,10 @@ These don't have a canonical numeric form. Leave them:
 - **Property lists**: `transition-[left,right,width]`,
   `transition-[margin,opacity]`
 - **Mixed-unit arithmetic**: `w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]`
-- **Attribute selectors inside variants**: `aria-[haspopup]`,
-  `data-[active]`, `group-data-[collapsible=icon]:...` — these are ARIA/data
-  selectors, not arbitrary utility values
+- **Arbitrary attribute values inside built-in variants**:
+  `data-[state=open]:...`, `aria-[sort=ascending]:...`,
+  `group-data-[collapsible=icon]:...` — the attribute value is arbitrary, but
+  the variant form is canonical
 - **Non-spacing themes**: `blur-[3px]`, `opacity-[0.42]`, `z-[5]`, `order-[7]`
   — these use their own scales, not `--spacing`
 
@@ -121,7 +157,10 @@ no change — already canonical
    reviewable.
 4. **Verify**: after converting, run the project's `lint` and `build`
    commands. Tailwind's compiler will fail to find the canonical class if
-    `--spacing` was overridden — check the project's root theme stylesheet first.
+     `--spacing` was overridden — check the project's root theme stylesheet first.
+   For selector conversions, confirm the descendant/direct-child relationship
+   is unchanged and inspect the compiled selector or run the relevant UI check
+   when practical.
 
 ## Skipping shadcn files
 

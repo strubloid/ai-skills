@@ -50,27 +50,31 @@ The headline goal: write modern, idiomatic, production-quality code without turn
 
 ## Standards audit checklist
 
-When auditing code, walk through these 20 categories. For each, classify findings as **Must Fix**, **Should Improve**, or **Optional** (defined at the end).
+When auditing code, consider these 20 categories that apply to the target
+project. For each, classify findings as **Must Fix**, **Should Improve**, or
+**Optional** (defined at the end); do not manufacture a finding for an
+inapplicable category.
 
 1. TypeScript
 2. JavaScript / ECMAScript
 3. React (when present)
 4. HTML / accessibility
-6. Tailwind (when present)
-7. State management
-8. Error handling
-9. Async code
-10. Functions and callbacks
-11. Naming
-12. Imports and module structure
-13. Component design
-14. Reusability and duplication
-15. Type safety (deeper pass)
-16. Testing
-17. Performance
-18. Security
-19. Dead code and unnecessary complexity
-20. Project-specific conventions / deprecated APIs
+5. CSS and Tailwind (when present)
+6. State management
+7. Error handling
+8. Async code
+9. Functions and callbacks
+10. Naming
+11. Imports and module structure
+12. Component design
+13. Reusability and duplication
+14. Type safety (deeper pass)
+15. Testing
+16. Performance
+17. Security
+18. Dead code and unnecessary complexity
+19. Project-specific conventions
+20. Deprecated, removed, or compatibility-sensitive APIs
 
 Distinguish between **actual problems**, **modernization opportunities**, and **subjective stylistic preferences**. Do not report subjective preferences as standards violations.
 
@@ -91,7 +95,9 @@ Default to:
 - Optional chaining (`?.`) instead of nested `&&` chains.
 - Nullish coalescing (`??`) instead of `||` for "missing or null/undefined".
 - Destructuring when it improves readability — not because destructuring is "modern."
-- Modern array methods (`map`, `filter`, `reduce`, `flatMap`, `find`, `some`, `every`) over manual `for` loops when the loop does not need indices.
+- Use array methods to express transformations and searches; use a loop when
+  early exit, sequential async work, mutation of a local accumulator, or clearer
+  control flow makes it the better fit.
 - Discriminated unions when states are mutually exclusive or carry different
   data; use a shared flat object when its fields genuinely exist across states.
   Avoid impossible combinations and duplicated derived state.
@@ -101,14 +107,21 @@ Default to:
 
 Avoid:
 
-- `enum` (prefer `as const` tuples with a derived union).
-- `namespace` (use ES modules).
+- Runtime `enum` objects when a literal union or constant object meets the need;
+  keep enums when their runtime behavior or public contract is intentional.
+- TypeScript namespaces for new application modules; use ES modules by default,
+  while retaining namespace augmentation or declaration patterns when the
+  library/tooling contract requires them.
 - Unnecessary IIFEs when a named function or direct expression is clearer.
 - `arguments` object (rest parameters).
 - `var`.
-- `==` (always `===` / `!=`).
+- Accidental coercive equality; prefer `===` / `!==`, with the intentional
+  `value == null` check as a concise way to match both `null` and `undefined`
+  when the project lint policy permits it.
 - Legacy module formats.
-- Type assertions (`as`) to silence an error unless you have a one-line comment explaining why.
+- Type assertions (`as`) used to silence a real mismatch. Prefer narrowing or
+  runtime validation; use an assertion only when its invariant is established
+  and the type system cannot express it directly.
 
 ---
 
@@ -178,7 +191,10 @@ The skill must understand context rather than apply a mechanical replacement.
 - **Pure by default.** Side effects at the edges; logic in the middle is testable.
 - **Accept arguments instead of closing over module state when possible.** Makes the function testable without mocking globals.
 - **Keep the signature honest.** Return type matches what the function returns. If it can return `null`, the signature says so.
-- **No factory that is called once.** `const createThing = () => { … }; export const thing = createThing();` is an indirection with no payoff — the reader has to jump between two names to see what it is, and the "private" state it closes over lives exactly as long as the module anyway. Write the function directly and keep its private state at module scope. Reach for a factory (or a class) only when there is more than one instance.
+- **Avoid a one-use factory when it adds no useful boundary.** If it only wraps
+  a literal with no lazy initialization, configuration, setup, or test seam,
+  the direct value may be clearer. Keep the factory when its name or lifecycle
+  represents meaningful initialization; a second instance is not required.
 
 ---
 
@@ -192,6 +208,12 @@ Avoid these:
   not deprecated, and current React types do not implicitly add `children`. Use
   plain functions when they express the props contract more clearly; do not
   describe this style preference as a deprecation or mechanically rewrite code.
+- **Ref forwarding is version-sensitive.** React 19 lets function components
+  receive `ref` as a prop, and the current React docs mark `forwardRef` as
+  deprecated for a future release. For a React 19-only API, use a typed `ref`
+  prop where appropriate; keep `forwardRef` when supporting React 18 or when the
+  project's component/declaration contract requires it. Do not migrate a library
+  without checking its supported React peer versions.
 - **`useEffect` for derived state** — compute during render instead. Two renders when one would do is a bug, not a precaution.
 - **`useEffect` for events** — handlers handle events. Effects handle syncing with the outside world.
 - **Storing values in `useState` that can be computed** — derive inline. Use `useMemo` only when measured to be expensive.
@@ -395,7 +417,10 @@ Render rules:
 - **`loading`** uses the project's established loading treatment. A skeleton can
   reduce layout shift when it matches the eventual content; it is not required
   when a concise status, progress indicator, or framework fallback is clearer.
-- **`error`** shows a focused message ("Could not load this X") plus the error text. Do not surface `TypeError: Cannot read property 'foo' of undefined` to the user. Read `err.message` only after `err instanceof Error`.
+- **`error`** shows an actionable, user-safe message. Keep stack traces, raw
+  server errors, and sensitive diagnostics in appropriately protected logs;
+  don't assume `Error.message` is safe to display. Narrow unknown errors before
+  logging or mapping them to UI copy.
 - **`not-found`** is a separate state from `error` when the resource can legitimately not exist (404-style). If the page cannot meaningfully distinguish (e.g., the URL has no id and the default is also missing), collapse it into `error`.
 - **`ready`** carries the data needed by that view.
 
@@ -438,15 +463,11 @@ When reviewing code, check whether behavior that matters is testable and whether
 
 ## Security
 
-Common things to catch:
-
-- **Unsafe HTML injection** — `dangerouslySetInnerHTML` on user input without DOMPurify or equivalent. Prefer text content.
-- **Unsafe URL handling** — `href={userInput}` allows `javascript:` URLs. Validate scheme.
-- **Exposed secrets** — never read or surface `.env`, `.env.*`, `.envrc`, `*.pem`, `*.key`, `credentials.json`. (See `protect-env-files`.)
-- **Insecure client-side assumptions** — never assume client-side validation is a security boundary. The server must enforce.
-- **Missing authorization checks** — UI hides an action; server still has to reject it.
-- **Unsafe storage of sensitive data** — `localStorage` is readable by any script in the page. Use `httpOnly` cookies for session tokens.
-- **Dependency / supply-chain concerns** — typosquatted packages, abandoned deps. Flag only when visible from the project; do not invent issues.
+For security-sensitive code, use the focused
+[`security.md`](../security.md) guide and verify the installed framework/runtime
+against its current official guidance. Treat types and client-side checks as
+non-security boundaries; keep authorization on the server and never read or
+surface protected credential files.
 
 ---
 
@@ -463,7 +484,7 @@ Identify:
 - Giant components (split).
 - Unclear naming (a `data` / `result` / `temp` local is a smell — name what it is).
 - Unnecessary intermediate variables (`const x = y; return x;` is `return y;`).
-- Unnecessary wrappers (`forwardRef` when no ref is needed, `memo` when child isn't expensive).
+- Unnecessary wrappers (`forwardRef` when no ref contract is needed, `memo` when child isn't expensive).
 - Excessive comments (comments that describe obvious code instead of explaining intent).
 
 Prefer simple code over clever code.
@@ -472,21 +493,22 @@ Prefer simple code over clever code.
 
 ## Imports and module structure
 
-- **Named exports** for components and utilities.
-- **Default exports** only when the file is being lazy-loaded and there is a clear reason.
+- **Prefer the repository's established export convention.** Named exports can
+  improve refactoring and navigation; default exports are supported and are
+  part of several framework route-module conventions.
 - **Import order** is the project's `eslint-config` / `prettier` business. Do not invent rules.
-- **Barrel files** (`index.ts` re-exports) are fine for public APIs but expensive when pulled into hot paths — flag when measured.
+- **Barrel files** (`index.ts` re-exports) are useful public APIs. Deep or broad
+  re-exports can affect module resolution or bundling in some toolchains; change
+  them when profiling/build output demonstrates a problem.
 - **Type-only imports** when only types are used: `import type { Foo } from "./foo";`.
-- **No inline `import("path").Type` in type positions.** Use a regular import at the top of the file. Inline imports in types usually mean you forgot to import the type (or were too lazy to) — both are fixable in 5 seconds at the import block. Inline imports in values are fine (`import("./x")` for dynamic loading).
+- **Choose type imports for readability and module boundaries.** `import type`
+  makes dependencies easy to scan; TypeScript's `import("path").Type` form is
+  also supported and can be useful in declarations or where an import statement
+  is not appropriate. Follow project conventions rather than labeling either
+  form obsolete.
 
   ```ts
-  // BAD
-  interface Props {
-    account: import("@/mocks/foo").Account;
-    request: import("@/mocks/foo").Request;
-  }
-
-  // GOOD
+  // Clear when the file uses these types in several places.
   import type { Account, Request } from "@/mocks/foo";
   interface Props {
     account: Account;
@@ -531,8 +553,12 @@ When a project uses a state library, defer to its conventions. The general rules
 - **`useMemo`** is for expensive calculations over large data. Most calculations are not expensive enough to justify it.
 - **`useCallback`** is for stable identity passed to a `React.memo`-wrapped child. Half-memoization (the child is memoized but the prop is fresh) is the trap.
 - **`React.memo`** is for leaves that re-render with the same props frequently.
-- **Keys**: stable, content-derived. Index-as-key breaks under reorder / insert / delete.
-- **Lists over 5000 rows**: profile. Then virtualize.
+- **Keys**: use stable identity when records can be inserted, deleted, or
+  reordered. An index can be acceptable for a genuinely static list whose order
+  never changes; random values are not stable keys.
+- **Large lists**: measure rendering and interaction cost before virtualizing.
+  Row count alone is not a sufficient trigger; row complexity, device class, and
+  interaction requirements matter.
 - **Bundle size**: dynamic `import()` for routes and large features.
 - **Re-renders**: parent state changes re-render the whole subtree. Lift state down, or memoize the children that don't need the update.
 

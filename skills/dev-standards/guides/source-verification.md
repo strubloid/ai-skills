@@ -94,10 +94,15 @@ exhaustive list:
   Baseline summarizes interoperability; it does not replace accessibility,
   device, assistive-technology, security, or product testing.
 - **React:** [react.dev](https://react.dev/), the [React team's release blog](https://react.dev/blog),
-  and the exact installed `react` / `@types/react` declarations.
+  [app/framework guidance](https://react.dev/learn/creating-a-react-app),
+  [React Compiler docs](https://react.dev/learn/react-compiler), the current
+  [`forwardRef` API status](https://react.dev/reference/react/forwardRef), and
+  the exact installed `react` / `@types/react` declarations.
 - **TypeScript:** [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/),
   [release notes](https://www.typescriptlang.org/docs/handbook/release-notes/overview.html),
-  and the project's compiler version/configuration.
+  including [TypeScript 6.0 migration/deprecations](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html),
+  and the project's compiler version/configuration. Do not apply a major-version
+  migration recommendation to a project that has not adopted that version.
 - **Node.js:** [versioned Node.js documentation](https://nodejs.org/docs/latest/api/)
   and its [deprecation index](https://nodejs.org/api/deprecations.html); select
   the documentation matching the runtime the project supports.
@@ -105,6 +110,10 @@ exhaustive list:
   migration guide, and the installed package declarations. For web framework
   and package docs, an available docs MCP (for example Context7) can help locate
   the right version faster; validate against the official source.
+- **Frontend testing:** current [Vitest guides](https://vitest.dev/guide/),
+  [Vitest Browser Mode](https://vitest.dev/guide/browser/), and the Testing
+  Library docs. Confirm the installed Vitest and companion-package major
+  versions; related integrations can have different compatibility ranges.
 - **Security:** the project's threat model and official security advisories,
   vendor security guidance, and relevant [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/).
 

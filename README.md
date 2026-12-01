@@ -12,7 +12,11 @@ notes. For web-platform work, it searches the live Modern Web Guidance catalog
 and checks Baseline/browser support; the vendored guide corpus is an offline
 snapshot, not the source of current API status. See
 [`source-verification.md`](skills/dev-standards/guides/source-verification.md)
-for the evidence hierarchy and current documentation sources.
+for the evidence hierarchy and current documentation sources. New-application
+work is routed through
+[`application-architecture.md`](skills/dev-standards/guides/application-architecture.md),
+and security-sensitive work through
+[`security.md`](skills/dev-standards/guides/security.md).
 
 ## Add the skill to an agent
 

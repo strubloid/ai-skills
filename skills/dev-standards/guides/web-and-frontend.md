@@ -26,6 +26,8 @@ the repository.
 
 | Concern | Detailed guide | Apply when |
 |---|---|---|
+| Application architecture and data flow | [`application-architecture.md`](application-architecture.md) | Starting a substantial browser application or feature |
+| Browser/client security | [`security.md`](security.md) | Rendering user content, handling URL/data input, auth UI, or sending data across server/client boundaries |
 | Accessibility semantics, keyboard, focus, announcements | [`accessibility`](web/accessibility.md) | Any interactive or content-rich UI, especially forms, dialogs, tables, and navigation |
 | React composition and component-level patterns | [`senior-frontend-patterns`](web/senior-frontend-patterns.md) | The target project uses React |
 | Component-only variables and helpers | [`component-scoped-variables`](web/component-scoped-variables.md) | A value or helper belongs to one React component |

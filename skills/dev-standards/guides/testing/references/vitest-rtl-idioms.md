@@ -26,7 +26,8 @@ parent guide. The project's established setup takes precedence where it differs.
 | Spy on a method | `vi.spyOn(obj, "method")` |
 | Mock a module | `vi.mock(import("./module"), factory)` at the top of the file |
 | Mock the network | MSW (see [`testing-strategy.md`](testing-strategy.md)) |
-| Restore all mocks | `vi.restoreAllMocks()` in `afterEach` |
+| Restore spies | `vi.restoreAllMocks()` in cleanup when spies should not persist |
+| Clear/reset mock state | Use `vi.clearAllMocks()` / `vi.resetAllMocks()` when needed and account for the installed config defaults |
 | Use fake timers | `vi.useFakeTimers()` + `vi.advanceTimersByTime(ms)` + `vi.useRealTimers()` in `afterEach` |
 | Wait for an async state update | `await waitFor(() => ...)` or `await screen.findBy...` |
 
@@ -114,7 +115,11 @@ renderHook(() => useAuth(), {
 - **Mock at the network or module boundary**, not deep into your own code.
 - Module mocks go at the top of the test file via `vi.mock(import("./module"), factory)`. Hoist references the factory needs via `vi.hoisted(() => ...)`.
 - Don't over-mock. A test where every dependency is a stub proves only that the stubs work.
-- Always restore mocks. `vi.restoreAllMocks()` in `afterEach`. `vi.clearAllMocks()` only clears call history, not implementations.
+- Clean up spies and fake timers when they should not persist. `restoreAllMocks`,
+  `clearAllMocks`, and `resetAllMocks` have different effects; follow the
+  installed Vitest version and config rather than applying one cleanup call to
+  every mock. Keep manually created mock functions scoped to the test that uses
+  them where possible.
 
 ## Async patterns
 

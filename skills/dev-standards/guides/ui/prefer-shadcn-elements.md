@@ -108,6 +108,13 @@ a particular style, base library, framework, or alias:
   `new-york`, Radix, Base UI, or ARIA examples that do not match the project.
 - Use semantic theme tokens and the project's spacing, radius, typography, dark
   mode, RTL, and responsive conventions.
+- In Tailwind v4 classes, prefer built-in selector variants over equivalent
+  arbitrary variants. For example, style any descendant carrying a data marker
+  with `**:data-[sticky-header=true]:sticky` rather than
+  `[&_[data-sticky-header=true]]:sticky`. Read
+  [`tailwind-canonical-utilities`](../web/tailwind-canonical-utilities.md) for
+  direct-child, descendant, and data/ARIA variant forms; reserve `[&...]` for
+  selectors those variants cannot express.
 - Keep client/server boundaries and dependencies consistent with the current
   official component documentation.
 - Preserve existing user customizations. Use the CLI's dry-run, view, and diff

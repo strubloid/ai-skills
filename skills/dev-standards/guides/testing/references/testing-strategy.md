@@ -22,7 +22,11 @@ Boundary conditions to cover:
 
 ## Component tests
 
-Use Testing Library + jsdom (or Vitest Browser Mode if configured) to verify **user-observable behavior**.
+Use the project's component-testing setup to verify **user-observable behavior**.
+Testing Library with jsdom is fast for DOM/state contracts; Vitest Browser Mode
+or another real-browser component runner is a better fit when behavior depends
+on actual browser APIs, CSS/layout, focus, or native interaction. Choose based
+on what the test must prove, not just which runner is available.
 
 Cover, in priority order:
 
@@ -57,7 +61,8 @@ Do **not** use MSW when:
 
 ## Browser / end-to-end tests
 
-Use Playwright (or the project's supported browser tool) for behavior that simulated DOM environments cannot reliably validate:
+Use Playwright or the project's supported real-browser tool for behavior that
+simulated DOM environments cannot reliably validate:
 
 - Complex layout (sticky positioning, scroll containers, viewport-dependent rendering).
 - Focus management across browser focus traps.

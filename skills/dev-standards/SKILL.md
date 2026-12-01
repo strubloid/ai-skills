@@ -59,6 +59,9 @@ turn it into a checklist that rewrites every file.
 
 - [`web-and-frontend.md`](guides/web-and-frontend.md) — browser platform,
   accessibility, React, async UI, Tailwind, and component primitives.
+- [`application-architecture.md`](guides/application-architecture.md) — new app
+  foundations, rendering/data flow, state ownership, security, accessibility,
+  performance, and end-to-end verification.
 - [`language-and-architecture.md`](guides/language-and-architecture.md) —
   TypeScript/JavaScript, mapping, module boundaries, and class decisions.
 - [`ui-and-design-systems.md`](guides/ui-and-design-systems.md) — shadcn
@@ -67,6 +70,8 @@ turn it into a checklist that rewrites every file.
   tests, safe in-place edits, and comments that explain intent.
 - [`repository-workflow.md`](guides/repository-workflow.md) — environment-file
   privacy, Git safety, and commit-message conventions.
+- [`security.md`](guides/security.md) — trust boundaries, authorization,
+  injection, secrets, and dependency security.
 - [`source-verification.md`](guides/source-verification.md) — how to verify
   current practices, version-specific APIs, deprecations, and compatibility.
 

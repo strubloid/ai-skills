@@ -7,7 +7,7 @@ metadata:
   audience: frontend-engineers
   topic: test-driven-development
   stack: typescript-react-vitest
-  sources-verified: "2026-10-12"
+  sources-verified: "2026-12-01"
   opencode/autoinvoke: "true"
 ---
 
@@ -130,6 +130,6 @@ If the project does not use Vitest, MSW, or Playwright, the strategy and idiom f
 - [ ] No unrelated code was reformatted, reordered, or extracted.
 - [ ] Tests run in isolation — no shared mutable state between tests.
 - [ ] Every async call is `await`ed; state updates from outside React are wrapped in `act()`.
-- [ ] Mocks are restored (`vi.restoreAllMocks()` / `vi.useRealTimers()`).
+- [ ] Spies and fake timers are cleaned up when needed; mock state does not leak between scenarios.
 - [ ] The failing test was executed before the production code was written, or the limitation was stated.
 - [ ] The final diff review checklist passed.

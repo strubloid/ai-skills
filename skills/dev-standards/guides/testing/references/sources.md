@@ -1,6 +1,10 @@
 # Sources and verification dates
 
-All sources were checked on 2026-10-12. Re-verify before citing any of them in user-facing documentation if more than 90 days have passed; the testing ecosystem moves.
+The existing references below were checked on 2026-10-12. The React, TypeScript,
+W3C accessibility, OWASP, Vitest, Testing Library, jest-dom, and Playwright
+references were rechecked on 2026-12-01 for this update. Verify target versions
+and re-check live docs when more than 90 days have passed or before making a
+version-sensitive recommendation.
 
 ## Agent Skills specification
 
@@ -18,8 +22,16 @@ All sources were checked on 2026-10-12. Re-verify before citing any of them in u
 
 - **Getting started**: https://vitest.dev/guide/
 - **Component testing**: https://vitest.dev/guide/browser/component-testing
-- **What they provide**: writing tests (`describe`, `it`, `expect`), Browser Mode (real-browser testing via Playwright provider), the position that component tests focus on behavior over implementation, MSW as the recommended network mocking approach.
-- **Used for**: framework section in [`vitest-rtl-idioms.md`](vitest-rtl-idioms.md), the strategy file's notes on MSW.
+- **Browser Mode**: https://vitest.dev/guide/browser/
+- **Migration guide**: https://vitest.dev/guide/migration/
+- **What they provide**: test authoring, optional real-browser component tests,
+  provider configuration, framework-specific setup, and version migration.
+- **Version note checked 2026-12-01**: current Vitest docs are v5.1.2 and its
+  migration guide records major-version changes. Use docs matching the
+  project's installed version; current `@testing-library/jest-dom` docs state
+  that v8 supports Vitest 5+, while v7 supports Vitest 4.
+- **Used for**: framework idioms in [`vitest-rtl-idioms.md`](vitest-rtl-idioms.md)
+  and the component/browser split in [`testing-strategy.md`](testing-strategy.md).
 
 ## Testing Library
 
@@ -56,8 +68,18 @@ All sources were checked on 2026-10-12. Re-verify before citing any of them in u
 ## W3C accessibility
 
 - **Standards**: https://www.w3.org/WAI/standards-guidelines/
+- **WCAG 2.2**: https://www.w3.org/TR/WCAG22/
+- **ARIA Authoring Practices Guide**: https://www.w3.org/WAI/ARIA/apg/
 - **What it provides**: WCAG 2.x and ARIA Authoring Practices.
 - **Used for**: the "accessibility is part of writing the component, not a follow-up" rule in [`testing-strategy.md`](testing-strategy.md).
+
+## Application security
+
+- **OWASP Cheat Sheet Series**: https://cheatsheetseries.owasp.org/
+- **XSS prevention**: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+- **React security**: https://cheatsheetseries.owasp.org/cheatsheets/React_Security_Cheat_Sheet.html
+- **JavaScript/TypeScript security**: https://cheatsheetseries.owasp.org/cheatsheets/JavaScript_and_TypeScript_Security_Cheat_Sheet.html
+- **Used for**: the secure-rendering, trust-boundary, and server authorization guidance in [`../security.md`](../../security.md).
 
 ## OpenAI evaluation guidance on skills
 
@@ -68,10 +90,13 @@ All sources were checked on 2026-10-12. Re-verify before citing any of them in u
 ## What's NOT cited and why
 
 - W3C ARIA Authoring Practices Guide pages — referenced only by URL in the testing-strategy file. The full role tables are out of scope; the skill does not enumerate ARIA roles.
-- Vitest API reference (`/api/*`) — specific APIs (`vi.fn`, `vi.mock`, `vi.spyOn`) are cited by name without API-page links, because they are stable across Vitest 4.x and 5.x.
+- Vitest API details — check the API docs for the installed version before
+  relying on changed defaults or version-specific mock APIs.
 - `@testing-library/jest-dom` matcher list — too long to enumerate; the skill cites the most-used matchers and links to the repo.
 - Mutation testing frameworks (Stryker) — mentioned as an option when compatible; no specific URL because the framework choice is project-specific.
 
 ## Re-verification policy
 
-Before citing any of the above URLs in user-facing documentation (READMEs, blog posts, generated registry docs) more than 90 days after 2026-10-12, re-check the page. The testing ecosystem has historically been stable at the API level but has churned at the documentation URL level (paths like `/docs/queries/about` have moved between major doc revisions).
+Re-check the relevant page before making version-sensitive claims. A date in
+this file records when a link was checked; it does not guarantee that an API,
+recommendation, or major-version behavior remains current.

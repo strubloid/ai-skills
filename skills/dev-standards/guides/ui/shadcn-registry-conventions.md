@@ -75,6 +75,13 @@ backdrop), keep it. Status semantics belong on props
 (`variant="destructive"`), not baked-in palettes, but the *existing* look
 must not be removed without the user's say-so.
 
+For Tailwind v4 descendant styling in registry markup, prefer built-in variants
+when they express the selector. For example, use
+`**:data-[sticky-header=true]:sticky` instead of the equivalent
+`[&_[data-sticky-header=true]]:sticky`. Reserve arbitrary variants for custom
+selectors that cannot be expressed with built-in variants; see
+[`tailwind-canonical-utilities`](../web/tailwind-canonical-utilities.md).
+
 ## Review checklist
 
 When reviewing an existing component (or your own draft) against the target registry:

@@ -15,11 +15,18 @@ If a rule and the existing project skills (`component-scoped-variables`, `prefer
 
 If a value (constant, helper function, lookup map, formatter, type guard) is used by exactly one component, declare it inside that component. The full rule lives in the `component-scoped-variables` skill. The headline: a reader should see the variable and the JSX that consumes it on the same screen.
 
-Module scope is for things shared by multiple files. Not for things that *could* be.
+This is a locality heuristic, not a universal performance or file-layout rule.
+Keep values at module scope when they are shared, need stable identity, are
+expensive to recreate, or better fit the project's feature organization.
 
-## 2. No new file for a single consumer
+## 2. Co-locate by feature; use consumer count as a heuristic
 
-A `ItemCard.tsx` in its own file when only one parent uses it is a smell. It pretends to be reusable. It is not. If only one file uses a component, put it in the same file as its only consumer. The rule is the variable rule from §1 applied one level up: a fresh file is only justified when a component is consumed by 2+ places.
+Avoid creating tiny files solely to imply reuse. A subcomponent with one
+consumer can live beside that consumer when this improves navigation, but
+consumer count alone does not decide file boundaries. Split when the component
+has a meaningful boundary, needs isolated tests, is large enough to obscure its
+parent, is independently loaded, or follows the repository's established
+organization.
 
 ```tsx
 // BAD — fourteen single-consumer files for one screen
@@ -50,16 +57,15 @@ article/
 
 A sub-component co-located with its only consumer is named by its parent: `function ParagraphRow({ ... }: Props) { ... }` at the bottom of `body-section.tsx`. The parent file is the natural home — the reader sees the type, the data, and the child definition in one scroll.
 
-Carve-outs:
-- The component is large enough that the parent file becomes unreadable. At that point, extract.
-- The component is conceptually independent (a `<Table>`, a `<Button>`, a hook) and a second consumer is reasonably anticipated but not yet wired. Don't pre-extract — that's the same premature-abstraction trap as §1. Wait for the second consumer.
-- The file is the public API of a shadcn-style registry. Different rule — see `agnostic-registry-components`.
+For shadcn registry files, follow `agnostic-registry-components` and the
+registry's public-file conventions.
 
-If a future change adds a second consumer, *then* extract. Not before.
+## 3. Keep single-consumer helpers close when that improves clarity
 
-## 3. No helper functions outside a component for a single consumer
-
-A `function isShadcnVariant(...)` sitting between the imports and the component is a smell. It pretends to be reusable. It is not. If only one component uses it, put it inside.
+Small render-specific helpers often read best inside their component. A
+module-level helper can still be appropriate when it benefits unit testing,
+reuse, stable identity, or a clear module boundary. Avoid extracting helpers
+only to create the appearance of reuse.
 
 ```tsx
 // BAD — module-scope helper for one consumer
@@ -84,11 +90,15 @@ export function StatusBadge({ variant }: Props) {
 }
 ```
 
-If the check is genuinely useful elsewhere, extract it then — not before.
+Choose the placement that best supports ownership, testing, and the component's
+render contract.
 
 ## 4. No premature data structures
 
-For a known finite set of 2–6 string literals, do not reach for `Set`, `Map`, or a generated object. An `as const` tuple, `Array.includes`, or direct `===` reads better and is fast enough. `Set.has` is O(1) but the constant factor only pays off past ~50 entries; below that you are paying for clarity.
+For a small, fixed set, direct comparisons or an array often read clearly. Use a
+`Set`, `Map`, or object when it improves lookup semantics, dynamic updates,
+reuse, or measured performance. Do not choose based on an unsupported item-count
+threshold or create a parallel collection and type that can drift apart.
 
 ```tsx
 // BAD — Set of three values built once at module load just to do includes
@@ -146,9 +156,11 @@ functions because they avoid an unnecessary component-type annotation and make
 the props contract explicit. Treat this as a local style preference, not an API
 deprecation or a reason to mechanically rewrite existing components.
 
-## 8. Named exports only for components
+## 8. Prefer named exports where they fit the project
 
-No `export default` for a component unless the file is being lazy-loaded and you have a reason. Named exports give you better error messages, better renames, and prevent the "two unnamed components accidentally swapped" bug.
+Named exports can improve navigation and refactoring in multi-component
+modules. Default exports are also supported and common in route modules or
+framework conventions; follow the repository's established public API.
 
 ```tsx
 // BAD
@@ -158,9 +170,11 @@ export default function MyComponent() { ... }
 export function MyComponent() { ... }
 ```
 
-## 9. Single JSX root, no decorative wrappers
+## 9. Avoid unnecessary wrappers
 
-A component returns one tree. Do not wrap it in a `<div>` "just in case." If the parent needs a wrapper, the parent wraps. Decorative wrappers break grid/flex layouts, ruin accessibility landmarks, and add DOM weight you cannot measure.
+Return the smallest semantic tree that expresses the layout and behavior. A
+wrapper is appropriate when it provides layout, grouping, styling, semantics,
+or an integration boundary; avoid empty wrappers added without a purpose.
 
 ```tsx
 // BAD
@@ -180,7 +194,7 @@ return (
 );
 ```
 
-Fragments are fine. Empty wrapper `<div>`s are not.
+Fragments are useful when grouping is needed without adding a DOM node.
 
 ## 10. Semantic HTML before ARIA
 
@@ -215,9 +229,11 @@ A fresh array, object, or function literal in JSX props is only a problem when t
 <MemoizedTable rows={items.map(transformItem)} />
 ```
 
-## 13. Stable keys, never the array index
+## 13. Choose keys that preserve the intended identity
 
-Use a stable, content-derived key. Never `index`, never `Math.random()`. For lists the user can mutate, index-as-key causes silent state-preservation bugs (the wrong row keeps its edited input across a delete-and-reinsert).
+Use stable unique IDs for lists that can be inserted, removed, sorted, or
+filtered. An index key can be correct for a fixed list whose order and membership
+never change; never generate keys randomly.
 
 ```tsx
 // BAD
@@ -235,7 +251,9 @@ source; do not add artificial branches for states the architecture excludes.
 
 - **Loading** uses the project's established treatment. A matching skeleton can
   prevent layout shift; a progress indicator or concise status can be clearer.
-- **Error** shows a focused message ("Could not load this X") plus the error text. Read `err.message` only after `err instanceof Error`; do not surface `TypeError: ...` to the user.
+- **Error** shows actionable, user-safe copy. Keep stack traces, raw server
+  messages, and sensitive diagnostics in appropriately protected logs; do not
+  assume `Error.message` is safe to expose.
 - **Empty / not-found** is its own state when the resource can legitimately not exist. If the page cannot meaningfully distinguish "not found" from "failed to load", collapse them.
 - Choose state shapes that prevent impossible combinations. Use a discriminated
   union when the states are mutually exclusive or carry different payloads; use
@@ -252,26 +270,14 @@ source; do not add artificial branches for states the architecture excludes.
 Use early returns or a `switch` to make transitions clear. Derive view-only
 values rather than storing duplicates.
 
-## 15. Business logic out of components
+## 15. Put logic at the boundary that owns it
 
-Keep data access, validation, and transformation aligned with the project's
-architecture. Framework loaders, services, or hooks often keep rendering code
-focused; component-local logic is reasonable when it is small and the framework
-expects it. Do not extract a one-off helper solely to satisfy a style rule.
-
-```tsx
-// BAD — component does the fetching
-function StatusBadge({ userId }) {
-  const [user, setUser] = useState(null);
-  useEffect(() => { fetch(`/api/users/${userId}`).then(r => setUser(r.json())) }, [userId]);
-  ...
-}
-
-// GOOD — hook does the fetching
-function StatusBadge({ user }: { user: User }) {
-  return <Badge>{user.status}</Badge>
-}
-```
+Use the framework's route/data mechanism or the project's service/data layer
+when it owns fetching, caching, validation, or authorization. A component may
+own small presentation derivations and interaction state; a focused Effect can
+be appropriate for synchronizing with an external system or data in a
+client-only app. Do not extract one-off layers just to satisfy a style rule, and
+never put server authorization in the UI.
 
 ## 16. Strict TypeScript
 
@@ -289,18 +295,13 @@ const status = getStatus();
 if (status.kind === "error") { ... }  // narrows when the branch shapes differ
 ```
 
-## 17. No mutating props, React state, or refs' `.current`
+## 17. Keep state updates explicit and immutable
 
-Props are read-only. React state (`useState`, a store slice) is replaced, not mutated. `ref.current` is the only place mutation is acceptable, and even there it does not trigger a re-render. `array.push`, `setState.foo = x`, `props.onChange(items)` — all forbidden. Always return a new reference.
-
-Building a **local** object and filling in its fields before returning it is not state mutation — that is the one-object state pattern from §14:
-
-```tsx
-const state: State = { status: "loading", data: null, error: null };
-state.status = "ready";
-state.data = data;
-return state;
-```
+Do not mutate props or objects/arrays currently held in React state. Return a
+new state value or use the immutable-update mechanism already adopted by the
+project. Mutation of a local temporary is fine; refs and external mutable
+systems are also intentionally imperative and do not themselves trigger a
+render. Calling a callback such as `onChange(items)` is not mutation by itself.
 
 ## 18. Co-locate, do not type-sort
 
@@ -308,15 +309,26 @@ A component, its types, its hook, its test, and its styles live in the same fold
 
 ## 19. Controlled vs uncontrolled — be deliberate
 
-If a component owns no state of its own, it is uncontrolled; the consumer owns the value. If it owns the value, it is controlled and takes `value` + `onChange`. Mixed modes (`defaultValue` with a state-driven reset) need explicit comments explaining the intent. Default to uncontrolled for primitives, controlled for composed components that need to coordinate state.
+In a controlled component, the parent supplies the current value and receives
+change requests through a callback. In an uncontrolled component, the component
+or native control owns the current value and may accept an initial/default
+value. Choose based on who needs to coordinate or persist the state; document
+mixed modes and reset semantics in the API rather than assuming one mode fits
+every primitive.
 
 ## 20. Accessibility is not a checklist at the end
 
-Every interactive element gets keyboard handling, focus management, and an accessible name as part of writing it — not as a follow-up. Every image gets alt text (or `alt=""` if decorative). Every form input gets a label. Every color contrast meets WCAG AA. If you can navigate it with a mouse but not a keyboard, it is broken.
+Build keyboard operation, focus behavior, and accessible names into interactive
+features. Provide text alternatives for meaningful images and empty alternatives
+for decorative ones; label form controls. Verify text, component, and focus
+contrast against the applicable WCAG 2.2 criteria rather than applying one
+contrast ratio to every color. Mouse-only interactions are a defect.
 
-## 21. Composable APIs over prop-driven forks
+## 21. Keep component APIs coherent
 
-A `<Button variant="primary" size="lg" icon="check" loading>` is a fork bomb. Prefer small composed primitives:
+Prefer composition when it expresses the UI more clearly, and use props for
+meaningful state, behavior, or supported variants. Avoid overlapping or
+unbounded props that make combinations difficult to understand.
 
 ```tsx
 // BAD — every new use case is a new prop
@@ -328,11 +340,13 @@ A `<Button variant="primary" size="lg" icon="check" loading>` is a fork bomb. Pr
 </Button>
 ```
 
-If a prop exists because two distinct UI states need genuinely distinct rendering, the prop is fine. If a prop exists "just in case someone needs it," delete it.
+Keep each prop tied to a real contract; do not add speculative options.
 
 ## 22. Bake repeated configuration into the component
 
-If a layout class, default variant, or stylistic prop is repeated at every call site of a component, it is not the caller's choice — it is the component's own default. Move it inside.
+If a layout class or visual default is repeated at all call sites, consider
+whether it belongs in the component. Keep it configurable when callers have
+legitimate variations or the component is a general-purpose primitive.
 
 A consumer of `<ItemCard />` should not have to know that the row uses a 6-column grid and the card takes one column of it. That knowledge belongs inside `ItemCard`. A second consumer — a different row, a different grid — should work without re-supplying the layout.
 
@@ -356,19 +370,23 @@ A consumer of `<ItemCard />` should not have to know that the row uses a 6-colum
 
 The `className` prop stays for the uncommon override. Reuse without re-supplying.
 
-The heuristic: if you copy-paste the same `className` (or variant, or prop value) onto every call site, you have already proved the configuration is intrinsic. Move it once.
+Repeated values are evidence to inspect, not proof that the caller should lose
+control.
 
 ## 23. The shape of a finished component
 
-A component file, when finished, looks like:
+A useful default for a focused component file is:
 
 1. Imports.
 2. *Maybe* an exported type/interface used by other files.
 3. The component function.
 4. Inside the component: prop destructuring, derived values, helpers, JSX return.
-5. Nothing else. No module-scope constants for one consumer. No helper functions for one consumer. No "in case" comments. No single-consumer sub-components extracted to their own file (rule 2).
+5. Supporting implementation details that belong to this component or feature.
+   Keep one-consumer values close when that improves clarity, but use the
+   component-scoping, performance, and feature-boundary exceptions above.
 
-If a finished component file is longer than the screen can hold, it is doing too much. Split it — but split by *feature*, not by *type*.
+If a file is hard to navigate, split along a meaningful feature or ownership
+boundary. There is no universal line-count or screen-height threshold.
 
 ## 24. Polymorphic rendering: `render`, not `asChild`
 

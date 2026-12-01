@@ -8,6 +8,8 @@ existing abstractions, and local conventions before applying these preferences.
 
 | Concern | Detailed guide | Apply when |
 |---|---|---|
+| New application and feature architecture | [`application-architecture.md`](application-architecture.md) | Starting a substantial app/feature or choosing rendering, routing, and data-flow boundaries |
+| Security and trust boundaries | [`security.md`](security.md) | Handling untrusted input, credentials, authorization, integrations, or security-sensitive dependencies |
 | General modern code review and language idioms | [`modern-idiomatic-code`](web/modern-idiomatic-code.md) | Reviewing or changing code quality, maintainability, or language patterns |
 | TypeScript class design and compiler constraints | [`typescript-class-conventions`](code/typescript-class-conventions.md) | The task uses TypeScript classes; verify compiler assumptions against the actual project |
 | Naming computed values in API/domain mappers | [`named-mapping-consts`](code/named-mapping-consts.md) | Writing or reviewing a mapper with derived values |

@@ -1,9 +1,9 @@
 ---
 name: typescript-class-conventions
-description: Use when writing, reviewing, or refactoring a TypeScript class — "the correct way to write a class", class vs object literal vs plain functions, static vs instance methods, private members, constructor shape, or when a module's API surface should become a class.
+description: Use when writing, reviewing, or refactoring TypeScript classes; deciding class vs module functions/objects; or checking compiler constraints, fields, constructors, `this`, and public API shape.
 ---
 
-# The correct way to write a class
+# Choosing and writing TypeScript classes
 
 A class is a tool, not a container. This skill says when to reach for one, what
 shape it should take in a TypeScript project, and what compiler options may reject.
@@ -12,7 +12,7 @@ shape it should take in a TypeScript project, and what compiler options may reje
 
 ## 1. When a class is the right tool
 
-Use a class when **at least one** of these is true:
+Consider a class when it improves the API through one or more of these:
 
 | Reason | Example |
 | --- | --- |
@@ -21,27 +21,27 @@ Use a class when **at least one** of these is true:
 | The API benefits from method chaining | `builder.withHeader().withTimeout().build()` |
 | The type is a domain concept with a lifecycle | A `Cart`, a `Subscription`, a `Session` |
 
-**Do not** use a class as a namespace for a bag of stateless functions. That is
-the shape this skill exists to replace:
+For stateless operations, exported module functions or a plain object are often
+simpler than a static-only class. This is an API/design preference, not a
+deprecation or a universal restriction; follow the surrounding library and
+framework conventions.
 
 ```ts
-// ❌ A class used only to group functions — no state, no encapsulation,
-//    and it blocks tree-shaking and module mocking.
-export class AuthApi {
-  static async login() { /* … */ }
-  static async logout() { /* … */ }
-}
+// Often simpler for stateless operations
+export const authApi = {
+  async login() { /* … */ },
+};
 ```
 
-Plain exported functions are the right answer for a stateless module:
+Plain exported functions are another option for a stateless module:
 
 ```ts
-// ✅ Tree-shakable, mockable with `vi.mock`, no `this`.
+// Simple module API with no instance or `this` contract.
 export async function login(username: string, password: string) { /* … */ }
 ```
 
-If the module has no state but you still want one namespace, use an **object
-with a declared interface**, not a class:
+If the module has no state but you want one namespace, an **object with a
+declared interface** is one option:
 
 ```ts
 export interface AuthService {
@@ -88,18 +88,19 @@ with its compiler settings.
 
 ---
 
-## 3. Shape of a class
+## 3. Class API and file organization
 
-- **`export class PascalCaseName`** — named export, always. No `export default`
-  for a class.
-- **One class per file.** The file name matches the class: `auth-api.ts` →
-  `AuthApi`.
-- **Fields are declared explicitly** and initialised in the constructor. With
-  `target: es2023`, `useDefineForClassFields` is on: a field is *defined*, not
-  assigned, so a subclass field shadows the parent field rather than
-  overwriting it.
-- **Declaration order inside the class body** — readers scan top to bottom and
-  expect this order:
+- Prefer explicit, stable public APIs and a file layout that matches the
+  repository. Named exports are convenient in most libraries; use the default
+  export convention when the framework requires or expects one.
+- One class per file is a useful default for a substantial public class, not a
+  requirement for a tiny private helper or cohesive module.
+- Use field initializers for values independent of constructor arguments and
+  constructors for dependency injection or required initialization. Verify
+  `useDefineForClassFields`, target, and inheritance behavior before changing
+  legacy field initialization.
+- If the repository has a class-member ordering convention, follow it. One
+  readable order is:
 
   1. private static members
   2. public static members
@@ -118,7 +119,9 @@ with its compiler settings.
   literal — methods are separated by blank lines, not `,`.
 - **Explicit access modifiers.** `private` and `protected` must be written out;
   `public` is the default and may be omitted.
-- **No `enum`, no `namespace`.** Use an `as const` tuple plus a derived union.
+- Prefer ES modules and literal unions for values that need no runtime enum
+  object. `enum` and namespaces remain available in TypeScript; choose based on
+  compiler constraints, runtime output, API compatibility, and project style.
 
 ---
 
@@ -160,8 +163,9 @@ tests. Reach for `private` first.
 ## 6. Async methods
 
 - `async` methods annotate the **resolved** type: `async login(): Promise<AuthSession>`.
-- Never a `.then()` chain inside a method — `await` inside `async`
-  (see `async-await-only`).
+- Use `async` / `await` for sequential work when it reads clearly; Promise
+  methods remain valid for composition and direct promise transformations. See
+  `async-await-only` for error handling and project-specific conventions.
 - **Do not mark a method `async` when it only hands back a promise.** `async`
   adds a wrapper and an extra microtask hop for nothing:
 
@@ -177,8 +181,9 @@ logout(): Promise<void> {
 }
 ```
 
-- A method that awaits several independent calls uses `await Promise.all([...])`
-  — never a chain.
+- Use `Promise.all([...])` for independent operations that should run
+  concurrently; preserve sequential ordering when one operation depends on
+  another.
 
 ---
 
@@ -239,8 +244,7 @@ No file-header comments. No section dividers inside the class body. See
 ## 9. Anti-patterns
 
 ```ts
-// ❌ Object literal masquerading as a class — every member needs a trailing
-//    comma and the module can never be instantiated or subclassed.
+// ✅ A module-level object can group stateless operations without a class.
 export const authApi = {
   async login() { /* … */ },
   async logout() { /* … */ },
@@ -251,7 +255,8 @@ class Server {
   constructor(private port: number) {}
 }
 
-// ❌ Static-only class — no state, no encapsulation, blocks tree-shaking
+// A static-only class can be a valid API choice, but compare it with a module
+// namespace or functions before introducing one.
 export class Utils {
   static format(value: string) { /* … */ }
 }
@@ -274,13 +279,15 @@ async logout(): Promise<void> {
 
 - [ ] The class earns its place — state, encapsulation, or a domain lifecycle.
 - [ ] No parameter properties when prohibited by the project's TypeScript settings.
-- [ ] Named export, one class per file, file name matches the class.
-- [ ] Fields declared explicitly and assigned in the constructor.
-- [ ] Declaration order followed.
+- [ ] Exports and file organization follow the target framework and project.
+- [ ] Field initialization and constructor behavior match compiler/runtime settings.
+- [ ] Public and private members have a readable, project-consistent order.
 - [ ] Public surface is the smallest set that works; the rest is `private`.
 - [ ] No trailing commas in the class body.
-- [ ] `this` is only used in methods that are called as methods.
-- [ ] Async methods return `Promise<T>` and use `await`, never `.then()`.
+- [ ] Methods that depend on dynamic `this` are called on the instance or
+      explicitly bound; use arrow fields only when the API requires it.
+- [ ] Async methods return the intended promise/result type and handle rejection
+      according to the caller's contract.
 - [ ] JSDoc documents the contract, not the signature.
 - [ ] The project's relevant lint and type-check commands pass.
 
@@ -288,14 +295,16 @@ async logout(): Promise<void> {
 
 ## Sources
 
-Checked 2026-10-30. Re-verify before citing.
+Checked against the live TypeScript Handbook and compiler-option documentation
+on 2026-12-01. Re-check the installed TypeScript version before applying
+version-specific constraints.
 
 - TypeScript Handbook — Classes: <https://www.typescriptlang.org/docs/handbook/classes.html>
-- `erasableSyntaxOnly`: <https://www.typescriptlang.org/tsconfig/erasableSyntaxOnly.html>
-- TypeScript interop constraints: <https://www.tslang.org/en/config/compiler-options/interop-constraints>
-- Static classes: patterns and pitfalls: <https://www.devcrea.com/static-classes-in-typescript>
-- Static methods vs object with function properties (mocking, DI, tree-shaking):
-  <https://stackoverflow.com/questions/78681442/javascript-class-with-static-methods-vs-object-with-function-properties>
+- TypeScript Handbook — Modules: <https://www.typescriptlang.org/docs/handbook/modules.html>
+- TypeScript 6.0 release notes and deprecations:
+  <https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html>
+- `erasableSyntaxOnly` compiler option:
+  <https://www.typescriptlang.org/tsconfig/erasableSyntaxOnly.html>
 
 ---
 

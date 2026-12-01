@@ -221,6 +221,27 @@ Identify:
 
 Do not over-type trivial code. There is no value in annotating a literal that TypeScript already infers.
 
+### Deprecation and API currency
+
+Never introduce an API, type, option, or pattern whose installed declarations
+or official documentation mark it deprecated. Before recommending unfamiliar,
+version-sensitive APIs, inspect the target project's installed package/runtime
+versions and declarations, then verify against current official documentation
+or release notes. Do not rely on model memory or an older vendored guide alone
+for API currency. Treat editor/TypeScript deprecation diagnostics and lint
+warnings as actionable; identify the event/use case and select its specific
+replacement rather than suppressing the warning or substituting a generic type
+without checking semantics. If sources disagree or the target version is
+unclear, state the compatibility constraint and choose the supported API for
+that project.
+
+For React event types, prefer inference for inline JSX callbacks. For named
+handlers, use the matching event type (for example `SubmitEvent<HTMLFormElement>`
+for form submission and `ChangeEvent<HTMLInputElement>` for input changes).
+Do not use `FormEvent` or `FormEventHandler`; current React type declarations
+mark these deprecated. Keep this guidance version-aware and verify the actual
+installed React types when working in projects with older React versions.
+
 ---
 
 ## Error handling

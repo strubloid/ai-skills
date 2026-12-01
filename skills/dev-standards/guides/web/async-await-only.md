@@ -123,7 +123,9 @@ This IIFE is the **only** exception to the rule. It is not a licence to write
 
 ```ts
 // GOOD — the handler is async and handles its own errors
-const onSubmit = async (event: FormEvent) => {
+import type { SubmitEvent } from "react";
+
+const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
   event.preventDefault();
   try {
     await save();
@@ -132,6 +134,12 @@ const onSubmit = async (event: FormEvent) => {
   }
 };
 ```
+
+When a callback is written inline in JSX, prefer letting React infer its event
+type. When a named handler needs an annotation, use the event-specific React
+type that matches the actual event (`SubmitEvent`, `ChangeEvent`, `InputEvent`,
+or `SyntheticEvent` as appropriate). Never use `FormEvent` or
+`FormEventHandler`: current React type definitions mark them deprecated.
 
 ## Converting a chain
 

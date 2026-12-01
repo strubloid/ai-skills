@@ -36,6 +36,12 @@ turn it into a checklist that rewrites every file.
    installed dependencies, lint rules, and user requirements take precedence
    over a generic preference unless they conflict with correctness, security,
    accessibility, or an explicit project requirement.
+   For any new or changed API/type/pattern, check the installed version and
+   confirm it is not marked deprecated in the project's declarations, compiler,
+   lint output, or official docs. Resolve deprecation diagnostics by choosing
+   the semantically correct supported replacement; do not silence them or rely
+   only on remembered or stale guidance. See `modern-idiomatic-code` for the
+   deprecation verification workflow and React event-type examples.
 6. **Make the requested change, not a standards sweep.** Preserve behavior and
    existing names. Keep unrelated improvements separate. For broad modernization,
    inspect and verify findings before changing code.

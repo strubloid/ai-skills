@@ -1,172 +1,92 @@
 ---
 name: async-await-only
-description: Use when writing, reviewing, or refactoring any code that creates, awaits, or chains a Promise — enforces async/await instead of .then()/.catch()/.finally() chains. Triggers on "async await", "promise chain", ".then(", ".catch(", ".finally(", "await", "useEffect fetch", "single flight", "refactor promise", "no promise chain".
+description: Use when authoring or reviewing promise-based code where the project prefers async/await or the choice of promise style affects clarity, error handling, or cancellation. Do not treat Promise methods as deprecated or universally forbidden.
 ---
 
-# async/await only
+# Asynchronous JavaScript
 
-Under this standard, consume promises with `await` inside an `async`
-function. Promise chains (`.then()`, `.catch()`, `.finally()`) do not ship.
-
-## The rule
-
-**One rule: if a promise is involved, `await` it inside an `async` function.**
-
-A chain forces the reader to mentally invert control flow and spreads one
-operation across three callbacks. `await` keeps the code top-down: what it
-does, in order.
-
-## Forbidden
-
-| Pattern | Why |
-| --- | --- |
-| `promise.then(...)` | The chain itself. |
-| `promise.catch(...)` | Use `try` / `catch`. |
-| `promise.finally(...)` | Use `try` / `finally`. |
-| `return promise.then(...)` from a non-`async` function | Make the function `async` and `await`. |
-| `void promise.then(...)` | Same as above — it is still a chain. |
-| `.then()` inside `.then()` | The symptom this skill exists to prevent. |
-
-`try` / `catch` / `finally` — the **language** constructs — are always fine.
-Only the promise methods are banned.
-
-## Allowed
-
-- `async` functions that `await` their work.
-- `await Promise.all([...])` and `await Promise.allSettled([...])` inside an
-  `async` function. These are not chains: they are a single await on a
-  collection.
-- `await` inside a `for` loop when the work is genuinely sequential.
-- The `useEffect` async IIFE (see below) — the single exception, because an
-  effect callback cannot be `async`.
-- `void someAsyncFn()` in a fire-and-forget spot, **only** when that function
-  handles its own errors internally.
-
-## Patterns
-
-### Sequential work
-
-```ts
-// BAD
-fetchUser()
-  .then((user) => fetchOrders(user.id))
-  .then((orders) => setOrders(orders))
-  .catch((error) => console.error(error));
-
-// GOOD
-try {
-  const user = await fetchUser();
-  const orders = await fetchOrders(user.id);
-  setOrders(orders);
-} catch (error) {
-  console.error(error);
-}
-```
-
-### Parallel work
-
-```ts
-// BAD
-Promise.all([fetchUser(), fetchOrders()]).then(([user, orders]) => ...);
-
-// GOOD
-const [user, orders] = await Promise.all([fetchUser(), fetchOrders()]);
-```
-
-### A shared, single-flight promise (dedup, refresh, cache)
-
-The promise lives in a variable; the reset happens in `finally`, not in
+Choose `async` / `await` or Promise methods based on the control flow, API
+contract, and project convention. Both are supported JavaScript patterns. This
+guide does not impose a repository-wide ban on `.then()`, `.catch()`, or
 `.finally()`.
 
-```ts
-let pending: Promise<string> | null = null;
+## Choose the clearest form
 
-export const refresh = async (): Promise<string> => {
-  if (!pending) {
-    pending = performRefresh();
-  }
-  const current = pending;
-  try {
-    return await current;
-  } finally {
-    if (pending === current) pending = null;
-  }
-};
+- Prefer `async` / `await` for sequential steps, early returns, and local
+  `try` / `catch` handling.
+- Promise methods are appropriate for concise transformations, composition,
+  returning a promise without additional work, or APIs already expressed as a
+  promise pipeline.
+- Return or await promises so callers can observe completion and failure.
+- Handle rejections at the layer that owns recovery; avoid silently discarded
+  rejected promises.
+- Use `Promise.all` for independent operations that must all succeed;
+  `Promise.allSettled` when each result should be handled independently.
+- Do not serialize independent work with sequential `await`s unless ordering is
+  required.
+
+Sequential work with `async` / `await`:
+
+```ts
+const user = await fetchUser();
+const orders = await fetchOrders(user.id);
 ```
 
-Compare `pending === current` before resetting: a late `finally` must not
-clear a newer in-flight promise.
-
-### `useEffect`
-
-An effect callback cannot be `async` — React would read the returned Promise
-as a cleanup function. Use the inline async IIFE.
+The same data flow can be expressed as a promise pipeline when that reads better:
 
 ```ts
+return fetchUser().then((user) => fetchOrders(user.id));
+```
+
+## React Effects
+
+An Effect setup callback must return either nothing or a cleanup function, not a
+Promise. Prefer framework loaders or the project's server-state library for
+data loading when available. If an Effect is the right integration point, keep
+its async operation inside a named local function and return cleanup when needed
+to abort work or ignore stale results:
+
+```tsx
 useEffect(() => {
-  if (!enabled) return;
-  (async () => {
+  const controller = new AbortController();
+
+  const load = async () => {
     try {
-      const data = await loadData();
-      setData(data);
+      const response = await fetch(url, { signal: controller.signal });
+      const result = await response.json();
+      setData(result);
     } catch (error) {
-      console.error("Could not load the data:", error);
+      if (!controller.signal.aborted) setError(error);
     }
-  })();
-}, [enabled]);
+  };
+
+  void load();
+  return () => controller.abort();
+}, [url]);
 ```
 
-This IIFE is the **only** exception to the rule. It is not a licence to write
-`.then()` inside an effect.
+Use the cancellation mechanism supported by the operation. Do not add an
+`AbortController`, ignore flag, or state machine when it does not protect a real
+race or lifecycle. React's current `useEffect` reference documents both
+`.then()` and `async` / `await` examples for fetching and emphasizes cleanup for
+stale results: <https://react.dev/reference/react/useEffect#fetching-data-with-effects>.
 
-### Event handlers and other fire-and-forget spots
+## Event handlers and fire-and-forget work
 
-```ts
-// GOOD — the handler is async and handles its own errors
-import type { SubmitEvent } from "react";
+Make an event handler async when its caller accepts the returned Promise and
+that makes the control flow clearer. If the UI framework or callback contract
+does not consume a returned Promise, handle errors in the handler and explicitly
+mark intentional fire-and-forget work with `void` only when consistent with the
+project's lint rules.
 
-const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
-  event.preventDefault();
-  try {
-    await save();
-  } catch (error) {
-    console.error("Could not save:", error);
-  }
-};
-```
+Use inline JSX inference where possible. For named event handlers, use a type
+matching the installed framework declarations and actual event; do not label a
+type deprecated unless the target version's declarations or official docs do.
 
-When a callback is written inline in JSX, prefer letting React infer its event
-type. When a named handler needs an annotation, use the event-specific React
-type that matches the actual event (`SubmitEvent`, `ChangeEvent`, `InputEvent`,
-or `SyntheticEvent` as appropriate). Never use `FormEvent` or
-`FormEventHandler`: current React type definitions mark them deprecated.
+## Verification
 
-## Converting a chain
-
-1. Make the enclosing function `async`.
-2. Replace each `.then(onFulfilled)` with `const value = await promise;`.
-3. Replace `.catch(onRejected)` with `try` / `catch` around the awaits.
-4. Replace `.finally(onFinally)` with `finally` in the `try` statement.
-5. If the chain returned a value, `return` the awaited value.
-
-## Checklist
-
-- [ ] No `.then(`, `.catch(` or `.finally(` in the file.
-- [ ] Every promise is awaited inside an `async` function.
-- [ ] Errors are handled with `try` / `catch`, not a rejection callback.
-- [ ] Parallel work uses `await Promise.all([...])`.
-- [ ] Effects use the async IIFE.
-- [ ] Shared promises are reset in `finally`, guarded against a stale reset.
-- [ ] No floating promise: every promise is awaited, returned, or explicitly
-      `void`-ed with internal error handling.
-
-## What not to do
-
-- Do not convert a chain into `await` inside a non-async function — make the
-  function `async`.
-- Do not use `await` in a loop to parallelize work; that is sequential by
-  definition. Use `Promise.all` when the work is independent.
-- Do not invent a wrapper to escape the rule. If the chain is awkward, the
-  operation is usually better split into two `async` functions.
-- Do not use this skill to rewrite promise chains in code the user did not
-  touch — it applies to the code being written or changed.
+For unfamiliar Promise APIs or cancellation behavior, verify the installed
+runtime/library version and consult its official docs. Check lint rules for
+floating promises and run the relevant typecheck/tests. See
+[`../modern-idiomatic-code.md`](modern-idiomatic-code.md#deprecation-and-api-currency)
+for the source-verification workflow.

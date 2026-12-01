@@ -84,12 +84,17 @@ Default to:
 
 - `const` for everything; `let` only when reassignment is required.
 - Arrow functions for local callbacks / inline handlers (see the **Functions** section below for when to keep declarations).
-- `async / await` over `Promise` chains. See the **Async code** section for the rule, the rationale, and the canonical `useEffect` + `async` pattern.
+- `async` / `await` for sequential asynchronous control flow when it makes the
+  code easier to follow. Promise chaining remains valid and can be clearer for
+  direct value transformations, composition, and APIs that return promises.
+  Always handle rejection according to the caller's contract.
 - Optional chaining (`?.`) instead of nested `&&` chains.
 - Nullish coalescing (`??`) instead of `||` for "missing or null/undefined".
 - Destructuring when it improves readability — not because destructuring is "modern."
 - Modern array methods (`map`, `filter`, `reduce`, `flatMap`, `find`, `some`, `every`) over manual `for` loops when the loop does not need indices.
-- One flat state object for a status + payload (fields filled in by the conditionals). A discriminated union only when the branch shapes genuinely differ.
+- Discriminated unions when states are mutually exclusive or carry different
+  data; use a shared flat object when its fields genuinely exist across states.
+  Avoid impossible combinations and duplicated derived state.
 - Type narrowing (`if ("kind" in x)`, `if (x.kind === "loading")`) instead of unsafe casts.
 - `unknown` instead of `any` when the value is genuinely unknown. Narrow before use.
 - Type inference when explicit annotations are redundant. Annotate at module boundaries (function signatures, exported types, props).
@@ -98,7 +103,7 @@ Avoid:
 
 - `enum` (prefer `as const` tuples with a derived union).
 - `namespace` (use ES modules).
-- IIFEs.
+- Unnecessary IIFEs when a named function or direct expression is clearer.
 - `arguments` object (rest parameters).
 - `var`.
 - `==` (always `===` / `!=`).
@@ -263,11 +268,9 @@ supported, stable approach that fits the project's versions, compatibility
 needs, and requirements.
 
 For React event types, prefer inference for inline JSX callbacks. For named
-handlers, use the matching event type (for example `SubmitEvent<HTMLFormElement>`
-for form submission and `ChangeEvent<HTMLInputElement>` for input changes).
-Do not use `FormEvent` or `FormEventHandler`; current React type declarations
-mark these deprecated. Keep this guidance version-aware and verify the actual
-installed React types when working in projects with older React versions.
+handlers, use the event type supported by the installed React declarations and
+matching the callback's contract. Verify `@deprecated` claims in the target
+version; do not apply a type recommendation from another React version blindly.
 
 For durable references, start with the target package's installed declarations
 and versioned official docs; React's current event-handler docs are at
@@ -294,136 +297,94 @@ Do not add excessive defensive code when the surrounding architecture already ha
 
 ## Async code
 
-**Always use `async` / `await`. Never use `.then().then().catch()` chains.**
-
-A Promise chain forces the reader to mentally invert control flow: each `.then` is a "what happens after", each `.catch` is "what happens if it fails", and the shape of the work is fragmented across three callbacks. `async` / `await` reads top-down like synchronous code, makes the call site one expression instead of three, and lets `try` / `catch` do the job it was designed for.
+Choose the promise form that expresses the operation most clearly and follows
+the project's conventions. `async` / `await` often reads well for sequential
+steps and local `try` / `catch`; `.then()` / `.catch()` are supported APIs and
+can suit promise transformations, composition, and return-through functions.
+Do not claim promise methods are deprecated or ban them as a universal rule.
 
 ```ts
-// GOOD — async / await
+// Readable for a direct transformation with no local branching.
 const quotation = await getMyQuotation(id);
-if (!quotation) {
-  setState({ kind: "not-found" });
-  return;
-}
-setState({ kind: "ready", bundle: adapt(quotation) });
-
-// BAD — Promise chain
-getMyQuotation(id)
-  .then((quotation) => {
-    if (!quotation) {
-      setState({ kind: "not-found" });
-      return;
-    }
-    setState({ kind: "ready", bundle: adapt(quotation) });
-  })
-  .catch((err) => {
-    setState({ kind: "error", message: errorMessage(err) });
-  });
+const bundle = adapt(quotation);
 ```
 
-### The `useEffect` + `async` pattern
+```ts
+// Also valid when returning a simple promise transformation.
+const bundlePromise = getMyQuotation(id).then(adapt);
+```
 
-`useEffect`'s callback must not return a Promise. The standard form is an **inline async IIFE** — short, single expression, no extra names:
+### Async work in an Effect
+
+`useEffect`'s callback must not return a Promise. Use an inner async function
+when awaiting is useful, and return cleanup for cancellation or stale results
+when the effect can re-run before the work finishes. Follow the framework's
+data-loading pattern when one exists.
 
 ```ts
 useEffect(() => {
-  if (!Number.isFinite(id)) return;
-  (async () => {
+  let ignore = false;
+
+  const load = async () => {
     try {
       const data = await fetchSomething(id);
-      setState({ kind: "ready", data });
-    } catch (err) {
-      setState({ kind: "error", message: errorMessage(err) });
-    }
-  })();
-}, [id]);
-```
-
-This is the preferred form. The async IIFE is fire-and-forget — the trailing `;` discards the returned Promise. Errors do not escape because the body has its own `try` / `catch`. The `(async () => {...})()` pattern is the one accepted exception to the "no IIFEs" rule, for the same reason `try` / `catch` is: there is no shorter way to express async work inside `useEffect` that still returns a cleanup function.
-
-**Avoid the heavier form.** Do not introduce a named `const run = async () => {...}`, a `void run();` line, or a `let cancelled` flag unless you actually need the cancellation behaviour. That form:
-
-```ts
-// AVOID — extra names, no benefit on a mount-once fetch
-useEffect(() => {
-  let cancelled = false;
-  const run = async () => {
-    try {
-      const data = await fetchSomething(id);
-      if (cancelled) return;
-      setState({ kind: "ready", data });
-    } catch (err) {
-      if (cancelled) return;
-      setState({ kind: "error", message: errorMessage(err) });
+      if (!ignore) setState({ kind: "ready", data });
+    } catch (error) {
+      if (!ignore) setState({ kind: "error", message: errorMessage(error) });
     }
   };
-  void run();
-  return () => { cancelled = true; };
+
+  void load();
+  return () => { ignore = true; };
 }, [id]);
 ```
 
-The `cancelled` flag only matters when deps change *while a fetch is in flight* — rare for a single-resource page that loads on mount and is gone when the user navigates away. For those cases, reach for a project-standard data-fetching library (TanStack Query, SWR) before reaching for a hand-rolled cancellation flag. The hand-rolled form is a sign the project is missing a data-layer primitive — fix the layer, not the component.
-
-If the project has a strict floating-Promise lint rule (`@typescript-eslint/no-floating-promises`), add the `void` annotation on the IIFE call: `void (async () => {...})();`. It is a one-token annotation for the linter, not a structural choice.
+The `ignore` flag is only needed when stale completion could update the wrong
+state. Prefer an `AbortController` or the project's data library when it offers
+the appropriate cancellation/cache behavior. Avoid unhandled fire-and-forget
+promises; use `void` only when rejection is handled and the lint convention
+expects it. React documents both promise-chain and `async` / `await` forms for
+Effects; see [the `useEffect` reference](https://react.dev/reference/react/useEffect#fetching-data-with-effects).
 
 ### Rules
 
-- **No `.then().then().catch()`.** If you find yourself reaching for it, write an `async` function instead.
-- **No `.then()` without an immediately following `.catch()` / `.finally()`** (or in a `try` block).
-- **Await every Promise that has a meaningful return value.** Bare `.then(...)` to read a value is just `.then(x => x)` with extra steps.
-- **`Promise.all([...])` is fine** for parallel fetches inside an `await`-driven function. It is not a Promise chain.
-- **Helpers that do one async thing should be `async function`s**, not `function foo(): Promise<T> { return ...then(...) }`. The body should `await`, not chain.
+- **Handle rejected promises.** Await or return them when the caller needs the
+  result; attach rejection handling when the current scope owns recovery.
+- **Use `Promise.all([...])`** when independent work should run concurrently;
+  choose `allSettled` when partial outcomes are part of the contract.
+- **Keep helper signatures honest.** An `async` function is convenient, but a
+  direct promise return can be simpler when no sequential work or local error
+  handling is needed.
 - **Error messages**: read `err.message` only after `err instanceof Error`. Wrap low-level errors with `cause` when crossing a domain boundary.
 
 ### `useEffect` for fetching: when it is and isn't the right tool
 
 `useEffect` is the right tool when the call is **a side effect of mounting or of a prop/state change** — a fetch, a subscription, a `setInterval`. It is the wrong tool when the call is an **event handler** (use the click handler), a **one-shot initialization that blocks render** (lift it to a parent or use a route loader), or **derivable from existing state** (compute during render instead).
 
-If the project already has a server-state library (TanStack Query, SWR, etc.), prefer that over `useState` + `useEffect`. The combination of `useState` + `useEffect` + manual `loading` / `error` / `ready` state is the fallback for projects that have not adopted one.
+If the project already has a server-state library or framework loader, follow
+that established mechanism. Manual `useState` + `useEffect` is still valid when
+it fits the project and the behavior is handled correctly; do not add a
+dependency just to avoid an Effect.
 
 ### Loading / error / not-found states
 
-Pages that back onto a fetch expose three (sometimes four) states. Model them as **one flat state object** whose fields are filled in by the conditionals — not as a union of object literals:
+When the UI has distinct loading, error, not-found, and ready states, model them
+so impossible combinations cannot occur. A discriminated union is often a good
+fit when each state carries different data; one flat object is appropriate when
+the same fields are meaningfully present in all states.
 
 ```ts
-type State<T> = {
-  status: "loading" | "error" | "not-found" | "ready";
-  data: T | null;
-  error: string | null;
-};
+type State<T> =
+  | { status: "loading" }
+  | { status: "error"; error: Error }
+  | { status: "not-found" }
+  | { status: "ready"; data: T };
 ```
 
-```ts
-const state: State<T> = {
-  status: "loading",
-  data: null,
-  error: null,
-};
-
-// Validators first — each one blocks the return and changes what is returned.
-if (errorCode) {
-  state.status = "error";
-  state.error = errorMessages[errorCode];
-  return state;
-}
-
-if (!data) {
-  state.status = "loading";
-  return state;
-}
-
-// The happy path is last.
-if (data) {
-  state.status = "ready";
-  state.data = data;
-}
-
-return state;
-```
-
-**Flow: validators first, happy path last.** Each validator sets the status and returns immediately — it *blocks* the return. The happy path is the last thing that runs. Do not chain the states with `else if`: a chain hides which condition blocks the return, and the reader has to walk the whole chain to know what a branch actually returns.
-
-**Why one object and not a union.** A union of object literals repeats the whole shape once per branch, makes every field conditional on the branch, and forces the consumer to narrow before it can read anything. One flat object is written once, the status discriminates, and the payload fields are `null` until they have a value. The consumer reads `state.status` and the fields it needs.
+Use early returns or a `switch` when they make the state transitions clear.
+Avoid duplicating state fields and derive view values when possible. Do not
+avoid a discriminated union merely to reduce repeated type declarations: safe
+narrowing is useful when the branches genuinely differ.
 
 **Name a field after when it exists, not what it holds.** `error: null` reads correctly ("no error"); `message: null` does not ("no message"?).
 
@@ -431,12 +392,15 @@ A discriminated union is still the right tool when the branches have genuinely d
 
 Render rules:
 
-- **`loading`** uses the project's `Skeleton` component, not `<div>Loading…</div>`. A skeleton mirrors the eventual layout (subheader + cards + sections) so the layout doesn't jump when the data arrives.
+- **`loading`** uses the project's established loading treatment. A skeleton can
+  reduce layout shift when it matches the eventual content; it is not required
+  when a concise status, progress indicator, or framework fallback is clearer.
 - **`error`** shows a focused message ("Could not load this X") plus the error text. Do not surface `TypeError: Cannot read property 'foo' of undefined` to the user. Read `err.message` only after `err instanceof Error`.
 - **`not-found`** is a separate state from `error` when the resource can legitimately not exist (404-style). If the page cannot meaningfully distinguish (e.g., the URL has no id and the default is also missing), collapse it into `error`.
-- **`ready`** carries the data and nothing else. No "success" wrapper.
+- **`ready`** carries the data needed by that view.
 
-If the page is small and the only states are "loading" and "ready", the `useState` + inline IIFE is enough. Do not reach for a `useAsyncResource`-style custom hook for a single page — see `component-scoped-variables` for the broader "don't extract prematurely" rule.
+Keep simple state local when that is clear; extract a hook or use a shared data
+layer when behavior is reused or the surrounding architecture calls for it.
 
 ### Polymorphic rendering: `render`, not `asChild`
 
@@ -550,9 +514,14 @@ Prefer simple code over clever code.
 When a project uses a state library, defer to its conventions. The general rules:
 
 - **Local state** is for things only the component cares about. Default to `useState` (or `useReducer` for transitions).
-- **Server state** is for things that live on a server. Use a server-state library (TanStack Query, SWR, etc.) — not `useState` + `useEffect`.
+- **Server state** is for things that live on a server. Follow the framework or
+  server-state library already used by the project; an Effect is valid when it
+  suits the architecture and its loading, errors, and races are handled.
 - **Global state** is rare. Default to lifting state up, then context, then a store. Reach for Redux/Jotai/Zustand only when there is a concrete problem.
-- **One flat state object** for a status + payload: `{ status: "loading" | "error" | "ready"; data: T | null; error: string | null }`, with the fields filled in by the conditionals. Do not repeat the object literal once per branch. Reserve a discriminated union for branches whose shapes genuinely differ and where narrowing is the point.
+- **State shape should prevent invalid combinations.** Use a discriminated union
+  for mutually exclusive states with different payloads; use a shared object
+  when fields are genuinely common. Derive values that can be computed instead
+  of storing duplicate state.
 
 ---
 

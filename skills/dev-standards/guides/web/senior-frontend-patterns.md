@@ -190,7 +190,11 @@ If the project enforces `prefer-shadcn-elements`, defer to that skill first.
 
 ## 11. No premature memoization
 
-Do not add `useMemo`, `useCallback`, or `React.memo` "in case." Add them when profiling shows a problem. With the React Compiler (default in modern setups) most manual memoization is redundant or harmful.
+Do not add `useMemo`, `useCallback`, or `React.memo` "in case." Add them when
+profiling or a concrete identity contract calls for them. When the React
+Compiler is enabled and supported by the installed toolchain, it can reduce the
+need for manual memoization; otherwise follow measured needs and project
+conventions.
 
 The exceptions are real:
 - A value passed to a `React.memo`-wrapped child that does referential equality.
@@ -225,50 +229,35 @@ Use a stable, content-derived key. Never `index`, never `Math.random()`. For lis
 
 ## 14. Handle loading, error, and empty explicitly
 
-Every screen backed by data renders three states: loading, error, empty. A spinner alone is not an error state. A blank table is not a "no data" state. If a component renders data, every branch has a UI, and the UI is intentional.
+Data-backed screens should present intentional loading, error, and empty states
+when those states are possible. Match the treatment to the product and data
+source; do not add artificial branches for states the architecture excludes.
 
-- **Loading** uses the project's `Skeleton` component (mirroring the eventual layout) — not `<div>Loading…</div>`.
+- **Loading** uses the project's established treatment. A matching skeleton can
+  prevent layout shift; a progress indicator or concise status can be clearer.
 - **Error** shows a focused message ("Could not load this X") plus the error text. Read `err.message` only after `err instanceof Error`; do not surface `TypeError: ...` to the user.
 - **Empty / not-found** is its own state when the resource can legitimately not exist. If the page cannot meaningfully distinguish "not found" from "failed to load", collapse them.
-- Model the states as **one flat object** whose fields are filled in by the conditionals — never as a union of object literals:
+- Choose state shapes that prevent impossible combinations. Use a discriminated
+  union when the states are mutually exclusive or carry different payloads; use
+  a shared object when fields genuinely exist in every state.
 
   ```tsx
-  type State = {
-    status: "loading" | "error" | "not-found" | "ready";
-    data: User | null;
-    error: string | null;
-  };
-
-  const state: State = { status: "loading", data: null, error: null };
-
-  // Validators first — each one blocks the return and changes what is returned.
-  if (errorCode) {
-    state.status = "error";
-    state.error = errorMessages[errorCode];
-    return state;
-  }
-
-  if (!data) {
-    state.status = "loading";
-    return state;
-  }
-
-  // The happy path is last.
-  if (data) {
-    state.status = "ready";
-    state.data = data;
-  }
-
-  return state;
+  type State =
+    | { status: "loading" }
+    | { status: "error"; error: Error }
+    | { status: "not-found" }
+    | { status: "ready"; user: User };
   ```
 
-  The whole object is written **once**. A union of object literals repeats the shape per branch, makes every field conditional on the branch, and forces the consumer to narrow before it can read anything. Validators come first and each one blocks the return; the happy path is last. Do not chain the states with `else if` — a chain hides which condition blocks the return.
-
-The full rationale and async-fetch pattern live in `modern-idiomatic-code` under "Loading / error / not-found states". The headline here: skeleton, not a spinner; one state object written once, not a literal repeated per branch.
+Use early returns or a `switch` to make transitions clear. Derive view-only
+values rather than storing duplicates.
 
 ## 15. Business logic out of components
 
-Components render. They do not fetch, validate, transform, or decide. Extract fetching to hooks/services, validation to schemas, transformations to pure functions. A component should read top-to-bottom as: receive props, derive render values, return JSX.
+Keep data access, validation, and transformation aligned with the project's
+architecture. Framework loaders, services, or hooks often keep rendering code
+focused; component-local logic is reasonable when it is small and the framework
+expects it. Do not extract a one-off helper solely to satisfy a style rule.
 
 ```tsx
 // BAD — component does the fetching
@@ -286,7 +275,10 @@ function StatusBadge({ user }: { user: User }) {
 
 ## 16. Strict TypeScript
 
-`strict: true`. No `any`. No `as` to silence an error unless you have left a one-line comment explaining why. No `enum` (use `as const` tuples). No `// @ts-ignore`. One flat state object for a status + payload; a discriminated union only when the branch shapes genuinely differ and narrowing is the point.
+Prefer strict TypeScript, narrow unknown values, and avoid assertions that hide
+real errors. Use `@ts-expect-error` with a reason only for a known intentional
+type-system gap; do not suppress errors to make a check pass. Choose enums or
+literal unions according to project conventions and emitted/runtime needs.
 
 ```tsx
 // BAD

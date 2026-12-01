@@ -15,8 +15,10 @@ turn it into a checklist that rewrites every file.
 1. **Understand the task and target project.** Read the relevant code, callers,
    configuration, and nearby examples. Identify the framework, runtime, browser
    support policy, and installed UI or test libraries before choosing a pattern.
-   For volatile APIs or claims about what is current, do live research before
-   implementation; prefer the target version's official docs and declarations.
+   For volatile APIs, deprecation status, security-sensitive behavior, or claims
+   about what is current, follow
+   [`guides/source-verification.md`](guides/source-verification.md) before
+   implementation; do not rely on model memory or an undated snapshot.
 2. **Choose the smallest set of standards.** Start with the matching topic
    overview in [`guides/`](guides/), then read only the linked detailed guide or
    guides that match the task. The original individual skill content is kept as
@@ -29,21 +31,24 @@ turn it into a checklist that rewrites every file.
    `modern-web-guidance` skill before choosing APIs or patterns. Search and
    retrieve the relevant guide, check the target project's browser policy and
    Baseline support, then apply its framework-compatible guidance and fallbacks.
-    The upstream workflow and full guide corpus are kept together in
-    `guides/modern-web-guidance/`. Use its `SKILL.md` as the workflow and its
-    `guides/` folder as the offline snapshot. If the CLI or network is
-    unavailable, select the matching bundled guide by ID rather than
-    substituting unrelated guidance.
+   The upstream workflow and full guide corpus are kept together in
+   `guides/modern-web-guidance/`. Consult its `SKILL.md`, verifying current
+   commands and claims against the live official docs as described in
+   `source-verification.md`; its `guides/` folder is an offline snapshot. If the
+   CLI or network is unavailable, use the matching bundled guide by ID, label it
+   as a snapshot, and verify volatile details against installed declarations or
+   official documentation when possible.
 5. **Respect the target project's conventions.** The existing architecture,
    installed dependencies, lint rules, and user requirements take precedence
    over a generic preference unless they conflict with correctness, security,
    accessibility, or an explicit project requirement.
-   For any new or changed API/type/pattern, check the installed version and
-   confirm it is not marked deprecated in the project's declarations, compiler,
-   lint output, or official docs. Resolve deprecation diagnostics by choosing
-   the semantically correct supported replacement; do not silence them or rely
-   only on remembered or stale guidance. See `modern-idiomatic-code` for the
-   deprecation verification workflow and React event-type examples.
+   For any new or changed API, type, or option, check the installed version and
+   confirm it is not marked deprecated in declarations, compiler/linter output,
+   or official docs. Resolve diagnostics with the semantically correct
+   replacement; do not silence them or rely on remembered or stale guidance.
+   For patterns, verify whether current official guidance recommends or
+   discourages them instead of calling a style preference a deprecation. See
+   `source-verification.md` and `modern-idiomatic-code`.
 6. **Make the requested change, not a standards sweep.** Preserve behavior and
    existing names. Keep unrelated improvements separate. For broad modernization,
    inspect and verify findings before changing code.
@@ -62,6 +67,8 @@ turn it into a checklist that rewrites every file.
   tests, safe in-place edits, and comments that explain intent.
 - [`repository-workflow.md`](guides/repository-workflow.md) — environment-file
   privacy, Git safety, and commit-message conventions.
+- [`source-verification.md`](guides/source-verification.md) — how to verify
+  current practices, version-specific APIs, deprecations, and compatibility.
 
 ## Scope and precedence
 
@@ -83,6 +90,9 @@ turn it into a checklist that rewrites every file.
 - Distinguish an API actually marked deprecated/removed from a local preference,
   an older pattern that is merely discouraged, or an approach with compatibility
   trade-offs. Use precise language and cite the source/version for claims.
+- For version-sensitive recommendations, use the source-verification workflow
+  before editing and include the relevant source in the final explanation when
+  the decision is non-obvious or materially affects compatibility.
 
 ## Keeping the upstream corpus current
 

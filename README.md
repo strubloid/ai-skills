@@ -5,6 +5,15 @@ first-party skill is [`skills/dev-standards`](skills/dev-standards/SKILL.md).
 It routes development work to the project's categorized standards and includes
 the upstream Google Modern Web Guidance workflow and guide corpus.
 
+For version-sensitive or deprecation-related decisions, the skill directs the
+agent to inspect the target project's installed versions and declarations, then
+verify against the dependency's official docs, migration guides, and release
+notes. For web-platform work, it searches the live Modern Web Guidance catalog
+and checks Baseline/browser support; the vendored guide corpus is an offline
+snapshot, not the source of current API status. See
+[`source-verification.md`](skills/dev-standards/guides/source-verification.md)
+for the evidence hierarchy and current documentation sources.
+
 ## Add the skill to an agent
 
 From a local checkout, run the standard Skills CLI:

@@ -1,6 +1,6 @@
 ---
 name: senior-frontend-patterns
-description: Use for any frontend task — components, pages, hooks, JSX, styling. Enforces the rules a senior frontend engineer writes by default so the output does not read like machine-generated boilerplate. Covers co-location of component-scoped code, no useEffect for derived state, no React.FC, semantic HTML, no premature memoization, no premature data structures, and the other patterns that separate a hand-written component from a generated one.
+description: Use for any frontend task — components, pages, hooks, JSX, styling. Enforces the local preferred patterns for component-scoped code, derived state, function components, semantic HTML, memoization, and data structures; distinguishes style preferences from deprecated APIs.
 ---
 
 # Senior frontend rules
@@ -128,7 +128,7 @@ If the derivation is expensive, take the rest of the rule on memoization (rule 1
 
 If the work is "respond to user action," put it in the handler. If it is "respond to data changing," consider whether it should be derived first (rule 5). `useEffect` is for syncing with an *outside* system: subscriptions, timers, focus, imperative DOM, network on mount. Not for chaining state, not for "do X when prop Y changes" if you can just compute it.
 
-## 7. No `React.FC`
+## 7. Prefer plain function components
 
 Write components as plain functions with explicit prop types.
 
@@ -140,7 +140,11 @@ export const StatusBadge: React.FC<Props> = ({ variant, children }) => { ... }
 export function StatusBadge({ variant, children }: Props) { ... }
 ```
 
-`React.FC` (a) drops the generic when you need one, (b) silently injects `children` into the props (footgun for components that should not accept children), and (c) is a deprecated convention.
+`React.FC` remains a supported React type; it is not deprecated, and current
+React declarations do not implicitly add `children`. This guide prefers plain
+functions because they avoid an unnecessary component-type annotation and make
+the props contract explicit. Treat this as a local style preference, not an API
+deprecation or a reason to mechanically rewrite existing components.
 
 ## 8. Named exports only for components
 

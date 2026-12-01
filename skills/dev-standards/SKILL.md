@@ -15,6 +15,8 @@ turn it into a checklist that rewrites every file.
 1. **Understand the task and target project.** Read the relevant code, callers,
    configuration, and nearby examples. Identify the framework, runtime, browser
    support policy, and installed UI or test libraries before choosing a pattern.
+   For volatile APIs or claims about what is current, do live research before
+   implementation; prefer the target version's official docs and declarations.
 2. **Choose the smallest set of standards.** Start with the matching topic
    overview in [`guides/`](guides/), then read only the linked detailed guide or
    guides that match the task. The original individual skill content is kept as
@@ -78,6 +80,9 @@ turn it into a checklist that rewrites every file.
   and the local skill to project structure and workflow.
 - Do not assume every consumer is React, Tailwind, shadcn, Zustand, or TypeScript.
   Confirm the target stack before activating stack-specific guidance.
+- Distinguish an API actually marked deprecated/removed from a local preference,
+  an older pattern that is merely discouraged, or an approach with compatibility
+  trade-offs. Use precise language and cite the source/version for claims.
 
 ## Keeping the upstream corpus current
 

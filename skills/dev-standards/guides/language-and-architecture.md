@@ -12,6 +12,7 @@ existing abstractions, and local conventions before applying these preferences.
 | TypeScript class design and compiler constraints | [`typescript-class-conventions`](code/typescript-class-conventions.md) | The task uses TypeScript classes; verify compiler assumptions against the actual project |
 | Naming computed values in API/domain mappers | [`named-mapping-consts`](code/named-mapping-consts.md) | Writing or reviewing a mapper with derived values |
 | Additive module pattern | [`additive-module`](code/additive-module.md) | Only when the target architecture uses a globally accessible Zustand singleton and the task fits that pattern |
+| API collection pagination | [`api-pagination`](api-pagination.md) | A client or service reads a collection or proposes a `pageSize`, `limit`, `top`, cursor, or offset |
 
 ## Shared principles
 

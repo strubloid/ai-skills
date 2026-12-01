@@ -183,11 +183,17 @@ Modern React patterns, layered on top of the language rules above. Many of these
 
 Avoid these:
 
-- **`React.FC`** — drops generics, silently injects `children`. Use plain functions with explicit prop types.
+- **Local style preference: plain function components.** `React.FC` is supported,
+  not deprecated, and current React types do not implicitly add `children`. Use
+  plain functions when they express the props contract more clearly; do not
+  describe this style preference as a deprecation or mechanically rewrite code.
 - **`useEffect` for derived state** — compute during render instead. Two renders when one would do is a bug, not a precaution.
 - **`useEffect` for events** — handlers handle events. Effects handle syncing with the outside world.
 - **Storing values in `useState` that can be computed** — derive inline. Use `useMemo` only when measured to be expensive.
-- **`useMemo` / `useCallback` / `React.memo` as defaults** — the React Compiler handles most of this. Add them when profiling shows a problem or when a `React.memo`-wrapped child requires stable identity.
+- **`useMemo` / `useCallback` / `React.memo` as defaults** — when the project
+  has React Compiler enabled and supported by its installed toolchain, it can
+  reduce the need for manual memoization. Verify that configuration; otherwise
+  follow measured needs and existing project conventions.
 - **`export default`** for components — use named exports for better errors and to prevent swap bugs.
 - **Index-as-key** — use a stable content-derived key.
 - **Decorative `<div>` wrappers** — return what you need. Fragments or single roots.
@@ -228,12 +234,33 @@ or official documentation mark it deprecated. Before recommending unfamiliar,
 version-sensitive APIs, inspect the target project's installed package/runtime
 versions and declarations, then verify against current official documentation
 or release notes. Do not rely on model memory or an older vendored guide alone
-for API currency. Treat editor/TypeScript deprecation diagnostics and lint
-warnings as actionable; identify the event/use case and select its specific
-replacement rather than suppressing the warning or substituting a generic type
-without checking semantics. If sources disagree or the target version is
-unclear, state the compatibility constraint and choose the supported API for
-that project.
+for API currency. In TypeScript, inspect the installed `.d.ts` declaration and
+editor Quick Info for `@deprecated`; also run the project's typecheck and lint,
+understanding that deprecation metadata may be shown by the editor without
+failing the compiler. Consult the library's official versioned docs, migration
+guides, and release notes to confirm status and replacement. If sources
+disagree or the target version is unclear, state the compatibility constraint
+and choose the supported API for that project. Do not suppress a deprecation
+diagnostic or guess at a replacement.
+
+Use this evidence order for current-practice claims:
+
+1. The target project's installed declarations, compiler, runtime, and lint
+   rules establish what is actually available and flagged in that project.
+2. The library/platform's official documentation for that installed or
+   compatible version establishes documented behavior and migration advice.
+3. Official release notes/changelogs establish when behavior changed or was
+   removed. For browser support, verify compatibility against the project's
+   browser policy and current Baseline data as well.
+4. Reputable secondary sources can help discover a question, but do not override
+   the primary sources above.
+
+Do not equate "not my preferred style" with "deprecated" or "obsolete." State
+the reason precisely: formally deprecated by version/source, removed, not
+recommended by current docs, local project preference, or a contextual tradeoff.
+Do not choose a newly released API merely because it is newer; prefer the
+supported, stable approach that fits the project's versions, compatibility
+needs, and requirements.
 
 For React event types, prefer inference for inline JSX callbacks. For named
 handlers, use the matching event type (for example `SubmitEvent<HTMLFormElement>`
@@ -241,6 +268,12 @@ for form submission and `ChangeEvent<HTMLInputElement>` for input changes).
 Do not use `FormEvent` or `FormEventHandler`; current React type declarations
 mark these deprecated. Keep this guidance version-aware and verify the actual
 installed React types when working in projects with older React versions.
+
+For durable references, start with the target package's installed declarations
+and versioned official docs; React's current event-handler docs are at
+<https://react.dev/learn/responding-to-events>. TypeScript documents how
+`@deprecated` is surfaced by editors at
+<https://www.typescriptlang.org/docs/handbook/jsdoc-supported-types.html#deprecated>.
 
 ---
 

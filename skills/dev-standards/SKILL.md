@@ -12,6 +12,15 @@ turn it into a checklist that rewrites every file.
 
 ## Working flow
 
+### Mandatory guardrail for shadcn UI work
+
+Before any UI or frontend change in a shadcn project, load and follow
+[`guides/ui/prefer-shadcn-elements.md`](guides/ui/prefer-shadcn-elements.md).
+Never edit generated primitive files directly under `src/components/ui/`.
+Implement page-specific styling and behavior through app-level composition,
+wrappers, or project-local components instead. Add a primitive variant only when
+the user explicitly asks to change that shared primitive.
+
 1. **Understand the task and target project.** Read the relevant code, callers,
    configuration, and nearby examples. Identify the framework, runtime, browser
    support policy, and installed UI or test libraries before choosing a pattern.

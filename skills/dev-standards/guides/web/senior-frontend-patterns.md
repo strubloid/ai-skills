@@ -138,6 +138,33 @@ If the derivation is expensive, take the rest of the rule on memoization (rule 1
 
 If the work is "respond to user action," put it in the handler. If it is "respond to data changing," consider whether it should be derived first (rule 5). `useEffect` is for syncing with an *outside* system: subscriptions, timers, focus, imperative DOM, network on mount. Not for chaining state, not for "do X when prop Y changes" if you can just compute it.
 
+For a named callback owned by a component and used by an effect (for example,
+a browser event listener), declare the callback in the component body rather
+than inside the effect. This keeps the component's behavior visible together and
+makes the effect's setup/cleanup responsibility clear. Use `useCallback` when
+the callback is an effect dependency and a stable identity avoids unnecessary
+teardown/re-subscription; include its actual dependencies. Do not blanket-wrap
+every component function in `useCallback`. Small helpers used only during the
+effect's setup may remain inside the effect when that improves clarity.
+
+```tsx
+function OnlineStatus() {
+  const [value, setValue] = useState<string | null>(null);
+  const handleStorage = useCallback((event: StorageEvent) => {
+    if (event.key === "status") setValue(event.newValue);
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [handleStorage]);
+
+  return <span>{value ?? "Waiting for another tab"}</span>;
+}
+```
+
 ## 7. Prefer plain function components
 
 Write components as plain functions with explicit prop types.

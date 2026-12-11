@@ -70,23 +70,19 @@ only to create the appearance of reuse.
 ```tsx
 // BAD — module-scope helper for one consumer
 function isShadcnVariant(variant: StatusVariant): variant is ShadcnVariant {
-  return !STATUS_INTENT_SET.has(variant);
+    return !STATUS_INTENT_SET.has(variant);
 }
 
 export function StatusBadge({ variant }: Props) {
-  const baseVariant = isShadcnVariant(variant) ? variant : "destructive";
+    const baseVariant = isShadcnVariant(variant) ? variant : "destructive";
 }
 ```
 
 ```tsx
 // GOOD — inlined, no helper, no Set, no module-scope noise
 export function StatusBadge({ variant }: Props) {
-  const isIntent =
-    variant === "success" ||
-    variant === "warning" ||
-    variant === "error" ||
-    variant === "info";
-  const baseVariant = isIntent ? "destructive" : variant;
+    const isIntent = variant === "success" || variant === "warning" || variant === "error" || variant === "info";
+    const baseVariant = isIntent ? "destructive" : variant;
 }
 ```
 
@@ -102,12 +98,7 @@ threshold or create a parallel collection and type that can drift apart.
 
 ```tsx
 // BAD — Set of three values built once at module load just to do includes
-const STATUS_INTENT_SET = new Set<StatusVariant>([
-  "success",
-  "warning",
-  "error",
-  "info",
-]);
+const STATUS_INTENT_SET = new Set<StatusVariant>(["success", "warning", "error", "info"]);
 
 // GOOD — array literal of literals, no Set, no module-scope constant
 const STATUS_INTENTS = ["success", "warning", "error", "info"] as const;
@@ -136,7 +127,7 @@ If the derivation is expensive, take the rest of the rule on memoization (rule 1
 
 ## 6. No `useEffect` for events
 
-If the work is "respond to user action," put it in the handler. If it is "respond to data changing," consider whether it should be derived first (rule 5). `useEffect` is for syncing with an *outside* system: subscriptions, timers, focus, imperative DOM, network on mount. Not for chaining state, not for "do X when prop Y changes" if you can just compute it.
+If the work is "respond to user action," put it in the handler. If it is "respond to data changing," consider whether it should be derived first (rule 5). `useEffect` is for syncing with an _outside_ system: subscriptions, timers, focus, imperative DOM, network on mount. Not for chaining state, not for "do X when prop Y changes" if you can just compute it.
 
 For a named callback owned by a component and used by an effect (for example,
 a browser event listener), declare the callback in the component body rather
@@ -149,19 +140,19 @@ effect's setup may remain inside the effect when that improves clarity.
 
 ```tsx
 function OnlineStatus() {
-  const [value, setValue] = useState<string | null>(null);
-  const handleStorage = useCallback((event: StorageEvent) => {
-    if (event.key === "status") setValue(event.newValue);
-  }, []);
+    const [value, setValue] = useState<string | null>(null);
+    const handleStorage = useCallback((event: StorageEvent) => {
+        if (event.key === "status") setValue(event.newValue);
+    }, []);
 
-  useEffect(() => {
-    window.addEventListener("storage", handleStorage);
-    return () => {
-      window.removeEventListener("storage", handleStorage);
-    };
-  }, [handleStorage]);
+    useEffect(() => {
+        window.addEventListener("storage", handleStorage);
+        return () => {
+            window.removeEventListener("storage", handleStorage);
+        };
+    }, [handleStorage]);
 
-  return <span>{value ?? "Waiting for another tab"}</span>;
+    return <span>{value ?? "Waiting for another tab"}</span>;
 }
 ```
 
@@ -206,18 +197,18 @@ or an integration boundary; avoid empty wrappers added without a purpose.
 ```tsx
 // BAD
 return (
-  <div>
-    <span>{label}</span>
-    <Badge>{count}</Badge>
-  </div>
+    <div>
+        <span>{label}</span>
+        <Badge>{count}</Badge>
+    </div>
 );
 
 // GOOD — return what you need, nothing extra
 return (
-  <>
-    <span>{label}</span>
-    <Badge>{count}</Badge>
-  </>
+    <>
+        <span>{label}</span>
+        <Badge>{count}</Badge>
+    </>
 );
 ```
 
@@ -238,11 +229,12 @@ need for manual memoization; otherwise follow measured needs and project
 conventions.
 
 The exceptions are real:
+
 - A value passed to a `React.memo`-wrapped child that does referential equality.
 - A referentially stable identity required by a hook dep array (rare).
 - A genuinely expensive computation over a large dataset, measured.
 
-If you do memoize because of a memoized child, memoize the *whole* chain (the function with `useCallback`, the object with `useMemo`). Half-memoization is worse than no memoization.
+If you do memoize because of a memoized child, memoize the _whole_ chain (the function with `useCallback`, the object with `useMemo`). Half-memoization is worse than no memoization.
 
 ## 12. Inline literals are fine — except when they aren't
 
@@ -264,10 +256,14 @@ never change; never generate keys randomly.
 
 ```tsx
 // BAD
-{items.map((item, i) => <Row key={i} item={item} />)}
+{
+    items.map((item, i) => <Row key={i} item={item} />);
+}
 
 // GOOD
-{items.map((item) => <Row key={item.id} item={item} />)}
+{
+    items.map((item) => <Row key={item.id} item={item} />);
+}
 ```
 
 ## 14. Handle loading, error, and empty explicitly
@@ -286,13 +282,9 @@ source; do not add artificial branches for states the architecture excludes.
   union when the states are mutually exclusive or carry different payloads; use
   a shared object when fields genuinely exist in every state.
 
-  ```tsx
-  type State =
-    | { status: "loading" }
-    | { status: "error"; error: Error }
-    | { status: "not-found" }
-    | { status: "ready"; user: User };
-  ```
+    ```tsx
+    type State = { status: "loading" } | { status: "error"; error: Error } | { status: "not-found" } | { status: "ready"; user: User };
+    ```
 
 Use early returns or a `switch` to make transitions clear. Derive view-only
 values rather than storing duplicates.
@@ -330,9 +322,15 @@ project. Mutation of a local temporary is fine; refs and external mutable
 systems are also intentionally imperative and do not themselves trigger a
 render. Calling a callback such as `onChange(items)` is not mutation by itself.
 
-## 18. Co-locate, do not type-sort
+## 18. Co-locate by feature; keep types in sibling files
 
-A component, its types, its hook, its test, and its styles live in the same folder. `components/Button/Button.tsx`, `Button.test.tsx`, `Button.types.ts`, `Button.module.css`. Not `components/buttons/Button.tsx` plus `hooks/useButton.ts` plus `types/button.ts` in three different trees. Co-location makes deleting a feature a single folder delete.
+Put named type declarations in a sibling `<module>.types.ts` file rather than
+inside the implementation file. Keep that types file beside its owning module,
+not in a distant global type tree. For example, `auth-store.ts` and
+`auth-store.types.ts` stay together in the auth store folder. Components, hooks,
+tests, and styles should likewise remain co-located with the feature they
+belong to. This keeps implementation files focused without scattering a
+feature across unrelated directories.
 
 ## 19. Controlled vs uncontrolled — be deliberate
 
@@ -405,7 +403,7 @@ control.
 A useful default for a focused component file is:
 
 1. Imports.
-2. *Maybe* an exported type/interface used by other files.
+2. _Maybe_ an exported type/interface used by other files.
 3. The component function.
 4. Inside the component: prop destructuring, derived values, helpers, JSX return.
 5. Supporting implementation details that belong to this component or feature.
@@ -421,7 +419,7 @@ If the project uses **base-ui** (`@base-ui/react/*`), the polymorphic element ov
 
 ```tsx
 <Button variant="outline" size="sm" render={<Link to="/back" />}>
-  Back
+    Back
 </Button>
 ```
 
@@ -429,7 +427,7 @@ Do not reach for Radix's `asChild`:
 
 ```tsx
 <Button asChild variant="outline" size="sm">
-  <Link to="/back">Back</Link>
+    <Link to="/back">Back</Link>
 </Button>
 ```
 

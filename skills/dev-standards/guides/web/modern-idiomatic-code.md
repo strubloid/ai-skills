@@ -14,7 +14,8 @@ If a rule and an existing project skill overlap, the **more specific skill wins*
 - For React components: `senior-frontend-patterns`, `component-scoped-variables`, `prefer-shadcn-elements`.
 - For shadcn registry components: `shadcn-registry-conventions`, `agnostic-registry-components`.
 - For Tailwind utility classes: `tailwind-canonical-utilities`.
-- For inline comments: `comment-why-not-what`.
+- For source comments and API documentation—including call-site rationale—use
+  `comment-why-not-what`.
 - For current browser-platform patterns, Baseline support, and web API fallbacks:
   `modern-web-guidance`.
 
@@ -485,7 +486,10 @@ Identify:
 - Unclear naming (a `data` / `result` / `temp` local is a smell — name what it is).
 - Unnecessary intermediate variables (`const x = y; return x;` is `return y;`).
 - Unnecessary wrappers (`forwardRef` when no ref contract is needed, `memo` when child isn't expensive).
-- Excessive comments (comments that describe obvious code instead of explaining intent).
+- Comments that merely describe obvious code. For review and authoring, use the
+  canonical [`comment-why-not-what`](../maintenance/comment-why-not-what.md)
+  guide to preserve important intent and call-site rationale without adding
+  narration.
 
 Prefer simple code over clever code.
 

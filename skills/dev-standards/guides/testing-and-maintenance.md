@@ -9,7 +9,7 @@ files. Preserve behavior unless the user requests a behavior change.
 |---|---|---|
 | Behavior-first tests and red/green/refactor | [`behavior-first-testing`](testing/behavior-first-testing.md) | Adding or changing tests, fixing behavior, or reviewing test quality |
 | Minimal in-place changes | [`modify-in-place`](maintenance/modify-in-place.md) | Modifying any existing file |
-| Intent-focused comments and documentation comments | [`comment-why-not-what`](maintenance/comment-why-not-what.md) | Adding, reviewing, or rewriting code comments or JSDoc |
+| Intent-focused comments and API documentation | [`comment-why-not-what`](maintenance/comment-why-not-what.md) | Adding, reviewing, or rewriting code comments, call-site rationale, or JSDoc |
 
 ## Shared principles
 
@@ -19,6 +19,8 @@ files. Preserve behavior unless the user requests a behavior change.
   first. Do not claim a test was run unless it actually ran.
 - Keep names, order, and surrounding structure unless the requested change
   requires changing them. Do not bundle unrelated cleanup into a fix.
-- Comments should explain non-obvious intent or constraints, not narrate the
-  next line of code.
+- For comment work, follow the canonical
+  [`comment-why-not-what`](maintenance/comment-why-not-what.md) guide: preserve
+  important rationale—including why a call happens at that point—and avoid
+  narrating code the reader can already see.
 - Finish with a diff review and run checks appropriate to the actual change.

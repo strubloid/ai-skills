@@ -236,8 +236,10 @@ Never restate the signature:
  */
 ```
 
-No file-header comments. No section dividers inside the class body. See
-`comment-why-not-what`.
+No routine file-header comments or decorative section dividers inside the class
+body. For useful implementation comments and public API docs, follow the
+canonical [`comment-why-not-what`](../maintenance/comment-why-not-what.md)
+guide.
 
 ---
 
@@ -312,6 +314,7 @@ version-specific constraints.
 
 - `modern-idiomatic-code` — the general language standards.
 - `async-await-only` — how promises are consumed inside a method.
-- `comment-why-not-what` — what a JSDoc is allowed to say.
+- `comment-why-not-what` — the canonical standard for concise intent comments,
+  call-site rationale, and API documentation.
 - `modify-in-place` — how to apply these rules without churning the file.
 - `behavior-first-testing` — how to test a class without mocking it into oblivion.

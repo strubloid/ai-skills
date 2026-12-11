@@ -255,7 +255,8 @@ stays.
 
 ## Pair with
 
-- `comment-why-not-what` — when you do have to comment on the addition, default to silence.
+- `comment-why-not-what` — add concise rationale where it preserves useful
+  context; avoid narrating code the reader can already see.
 - `modern-idiomatic-code` — for the *target* code shape you should be aiming
   at when applying them in place. Don't replace this skill; this skill is
   *how* you apply those standards, not *which* standards.

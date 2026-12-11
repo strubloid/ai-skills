@@ -100,8 +100,10 @@ the default — don't make consumers override it.
 
 ## 6. Docs that don't leak
 
-Docstrings and comments in registry code describe what the prop /
-helper does, not what the consumer does with it.
+API docs describe what the prop or helper does, not what a particular consumer
+does with it. Implementation comments follow the canonical
+[`comment-why-not-what`](../maintenance/comment-why-not-what.md) guide and
+explain only generic intent or constraints, never consumer-specific workflows.
 
 ```ts
 // BAD — leaks the consumer's domain

@@ -62,7 +62,11 @@ different design systems without fighting `!important`.
    for the original look is authoritative. Add extension points; do not
    unilaterally rewrite the look.
 
-5. **No comments unless the user asks.** Same rule as the rest of the codebase.
+5. **Comments must earn their place.** Keep registry comments consumer-agnostic
+   and limited to non-obvious intent, constraints, or public contracts. Follow
+   the canonical
+   [`comment-why-not-what`](../maintenance/comment-why-not-what.md) guide; do
+   not add comments that merely narrate the implementation.
 
 ## Soft guidance — defaults
 

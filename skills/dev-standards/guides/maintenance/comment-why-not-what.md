@@ -1,271 +1,207 @@
 ---
 name: comment-why-not-what
-description: Use when writing, reviewing, or rewriting comments anywhere in code (inline `//`, JSX `{/* */}`, JSDoc, file headers, section dividers, TODOs). Teaches when to add a comment, when to skip, and how to write comments that read like a human wrote them — conversational, short, "why not what".
+description: Use when writing, reviewing, or rewriting source-code comments or API documentation, including inline comments, JSX comments, JSDoc/TSDoc, TODOs, and file headers. Keep comments concise and human-sounding while making important intent, rationale, constraints, and call-site choices clear.
 ---
 
-# Comments that read like a human wrote them
+# Comments that preserve intent
 
-A comment earns its line by answering one question: **why is this here?**
+Use comments to carry context the code cannot express on its own: why this
+implementation or call exists, why it is needed here, and what constraint or
+failure it protects against. Keep that context short, concrete, and close to the
+code it explains.
 
-If the code already says what it does, the comment is dead weight. Silence is fine. But some places genuinely benefit from a short note — the trick is knowing which ones.
+This is the canonical comment standard for `dev-standards`. Apply it whenever
+writing or reviewing comments, including when another guide asks for comments.
+Project or language-specific documentation requirements still apply; use this
+guide for the content and judgment of the comment.
 
-This skill is the canonical comment rule for the project.
+## The decision
 
----
+First make the code and names as clear as practical. Then add a comment when a
+future maintainer would otherwise have to guess at an important reason, contract,
+constraint, or consequence. Do not comment merely to prove that the code was
+read.
 
-## The decision in one sentence
+The useful test is: **would this explain why the code is here, why it is called
+here, or what could break if someone changed it?** If not, the comment probably
+doesn't earn its space.
 
-Default to no comment. Add a comment only when it teaches something the reader **cannot get from the code in under five seconds**.
+Comments are not a quota. A short, useful comment is better than leaving a real
+design decision implicit; no comment is better than narration or filler.
 
-That's it. Everything else is judgment.
+When the user or project convention explicitly asks for comments, honor that
+preference. Add concise context at meaningful decision points or phases rather
+than commenting every line; explain why first, and add a brief description of the
+sequence only when the steps are not self-evident.
 
----
+## What a good comment adds
 
-## When to add a comment
+Add a comment when it preserves information that is difficult to recover from
+the implementation, names, tests, or nearby documentation. Common cases:
 
-Add a comment when one of these is true:
-
-| Situation | Example |
+| Explain | Example |
 |---|---|
-| Non-obvious *why* — code that looks wrong on purpose | A `useEffect` with empty deps that's correct because of a closure, a `=== false` that's intentional, an `as` cast with a one-line reason |
-| A workaround for a library / browser / framework quirk | "Radix portals outside the DOM tree — focus trap requires manual restore" |
-| A magic number with domain meaning | `// 1024 = 1 KiB in pixels for our 16px base grid` |
-| A fragile assumption the next reader will hit | "Sort order matters: binary search assumes ascending" |
-| A library version constraint | "Pinned to v2.3.1 — v2.4.0 broke the `onSuccess` shape" |
-| A pattern used on purpose to avoid a bigger problem | "Inline className avoids pulling a CSS module into the bundle" |
-| Intent at a dead point — the comment explains a non-code intent | "Render Skeleton on first paint to avoid layout shift" |
-| A cross-reference to a ticket, RFC, or external doc | "See SPEC-42 for the rate-limit algorithm" |
+| **Why this choice exists** | Why a less obvious algorithm or implementation was chosen over a plausible alternative. |
+| **Why this call happens here** | Why a call is made at this point in the lifecycle, why these arguments are passed, or why calls must stay in this order. |
+| **A constraint or invariant** | A requirement imposed by a protocol, data shape, platform, product rule, or downstream consumer. |
+| **A non-obvious consequence** | A side effect, failure mode, race, compatibility boundary, or security property a maintainer could accidentally break. |
+| **A workaround** | The specific upstream or platform behavior being worked around and, when useful, the condition that lets the workaround be removed. |
+| **Intent not visible in code** | A behavior that exists to prevent a user-visible problem, such as reserving space to avoid layout shift. |
 
-If none of these apply, leave the line alone.
-
----
-
-## When NOT to add a comment
-
-- The next line says exactly the same thing.
-  - `// increment counter` above `i++` — skip.
-  - `{/* the menu */}` above `<AppHeaderMenu />` — skip.
-  - `// Returns null when no rows match` above a guard that returns `null` — skip.
-- The variable / component / prop name already says it.
-  - `const isLoading = useState(false)` — `// loading flag` is noise.
-- It's a section header for code that doesn't need one.
-  - `// ===== Validation =====` above four obvious lines. Either refactor to a `validate()` function or skip.
-- It's documentation that belongs in a README or a JSDoc, not in the body.
-- It's a JSDoc that restates the signature.
-  - `/** @param id the user id */ function getUser(id: string)` — the signature already says `id: string`.
-- It's an explanation of how to use a public API to a future consumer. That's a README, not an inline comment.
-- It's a label that survives only because deleting it would force the author to admit the block is dead code.
-
----
-
-## Comment flavors — where each belongs
-
-Different surfaces have different costs. Pick the cheapest comment that carries the message.
-
-### Inline `//` (above a line)
-
-The default. Cheap, scoped to the line below, easy to delete. Use for almost every "why" note.
+Comments at a call site are especially valuable when the callee name alone does
+not explain **why it is called here** or **why it receives this value**. Document
+the caller's decision, not a paraphrase of the function's implementation.
 
 ```ts
-// Mapbox tile quota resets at UTC midnight — keep the cache warm across that boundary
-const TTL_MS = 24 * 60 * 60 * 1000;
+// Refresh before opening the editor so it doesn't overwrite a newer server value.
+await refreshRecord(recordId);
+openEditor();
 ```
 
-### Inline `//` (trailing, on the same line)
-
-Use sparingly. Reads as a footnote; competes with the code on the line. Acceptable only when the why is genuinely short:
+For a non-obvious required order, explain the dependency rather than narrating
+the steps:
 
 ```ts
-const DEBOUNCE_MS = 120; // 100ms hover + 20ms slack for slow renderers
+// Save the parent first; the child request needs its generated ID.
+const parent = await saveParent(draft);
+await saveChild(parent.id, childDraft);
 ```
 
-If the trailing note is more than ~50 chars, move it above the line.
+If the reason is lengthy or important beyond this code location, put the full
+explanation in maintained documentation and leave a concise pointer here.
 
-### Block `/* ... */`
+## What to leave out
 
-For a 2–3 line explanation that needs structure (a sequence of conditions, or a small recipe). Don't use it for a paragraph.
+- A restatement of a line, name, branch, or type: `// Increment the retry count`
+  above `retryCount++`.
+- A comment that says a guard does what the guard plainly does.
+- A label for an obvious block (`// Validation`, `// The menu`). Use structure
+  and names instead.
+- General explanations of a language, framework, or library that the reader can
+  get from ordinary usage.
+- Speculation, vague warnings, or stale history with no current consequence.
+- Repeated comments that explain the same reason at several levels.
+- A comment used to excuse unclear naming, dead code, or unnecessary complexity.
+
+When code itself can be made clearer with a better name or a small structural
+change, prefer that over a comment. Don't refactor unrelated code just to avoid
+writing a useful comment.
+
+## Write it so it helps
+
+- Lead with the reason or constraint. Say what is protected, what would go wrong,
+  or why the call belongs here.
+- Prefer one short sentence, usually one line. Use a second line only when it
+  adds a distinct detail needed to understand the first.
+- Be specific and factual. Include the relevant condition, affected behavior, or
+  consequence; avoid vague phrases like "for clarity" or "important".
+- Use direct, natural language that fits the codebase. Contractions are fine but
+  not required. Avoid forced jokes, slogans, or artificially casual fragments.
+- Keep the comment beside the decision or code it explains. For a block, put one
+  comment before the smallest block that needs the context.
+- Write so the comment remains true when nearby code changes. Update or remove
+  it when its reason no longer applies.
+
+Avoid rigid rules like "all comments must be one line" or "never use formal
+language." Brevity is a goal; preserving the whole reason accurately is more
+important than hitting a line count.
+
+## Choose the right form
+
+### Inline implementation comments
+
+Use the language's normal line comment for a local reason. Prefer a leading
+comment when the reason needs a full sentence; use trailing comments only for a
+brief clarification that remains easy to scan.
 
 ```ts
-/*
- * Two render passes are needed because the first pass measures
- * the row widths and the second positions the sticky header to
- * match. Don't try to combine them — the layout loop hangs.
- */
+// Keep the unfiltered value; the audit record must reflect what the user sent.
+const submittedName = form.name;
 ```
 
-### JSX `{/* ... */}` inside a JSX block
+### Comments around JSX
 
-For a "why note" attached to a specific element. Keep it close to the element. **Don't** use it as a section header between every JSX node — that's the function-of-nearest-component smell.
-
-Use `{/* ... */}` only when:
-- The intent of the element is not its name.
-- A non-obvious condition or workaround is sitting on the element.
+Use a JSX comment only when the note belongs to an element within JSX. Keep it
+attached to that element, and explain its non-obvious intent or constraint.
 
 ```tsx
-{/* Hidden on lg+ — the always-visible desktop sidebar replaces this trigger */}
+{/* This trigger stays available on small screens, where the sidebar is hidden. */}
 <SidebarTrigger className="lg:hidden" aria-label="Toggle sidebar" />
-
-{/* open=true is required even when items=[] so the empty-state copy renders */}
-<Dialog open>
 ```
 
-Do **not** use JSX comments like `{/* the logo */}`, `{/* the menu */}`, `{/* right side */}` above self-describing components. If the components need labels, the components are named wrong; if the code is self-describing, the comment is dead weight.
+Do not add comments such as `{/* header */}` above a clearly named component.
+Follow the language's syntax rules; don't put a JavaScript line comment in a
+position where it would make JSX invalid.
 
-### JavaScript comment *around* JSX (cleaner than `{/* ... */}`)
+### Block comments
 
-`{/* ... */}` is verbose. A plain `//` or `/* */` just before a JSX block reads better:
+Use a block comment when a short multi-line explanation is genuinely easier to
+understand as a unit—for example, an algorithm's invariant or a sequence whose
+ordering matters. Avoid paragraphs that belong in design or user documentation.
 
-```tsx
-return (
-  // The trigger is the trigger itself because click target.
-  // Hide on lg+ — the always-visible desktop sidebar replaces it.
-  <SidebarTrigger className="lg:hidden" aria-label="Toggle sidebar" />
-);
-```
+### API documentation (JSDoc/TSDoc or the language equivalent)
 
-Use this form when the comment describes the *whole* element below it. Use `{/* ... */}` only when the comment is between sibling JSX nodes.
-
-### JSDoc / TSDoc on exported APIs
-
-For the public surface — exported components, exported hooks, exported utility functions. Document the *contract*, not the body.
-- What does it do.
-- What does it accept (especially when names are non-obvious).
-- What does it return (especially when the shape isn't obvious from the signature).
-- When will it throw / fail / behave non-obviously.
+Document a public contract for its consumers, not the implementation narrative.
+Include only details the signature and names do not already communicate, such as
+purpose, preconditions, meaningful return semantics, errors, side effects, or
+behavior callers must rely on. Follow the target language's documentation
+conventions; some projects require documentation on all public exports.
 
 ```ts
 /**
- * Renders the orders list and a synchronized preview panel.
- *
- * Selection is shared across the table and the panel: clicking a row
- * highlights the matching item, clicking an item selects the row.
+ * Replaces the saved settings and returns the version accepted by the server.
+ * @throws {ConflictError} when the settings changed since they were loaded.
  */
-export function OrdersPage() { ... }
+export function saveSettings(settings: Settings): Promise<Settings> {
+  // ...
+}
 ```
 
-Do not write JSDoc that restates the signature. Do not write JSDoc on internal helpers.
+Don't add boilerplate parameter/return descriptions that merely restate obvious
+types. If a parameter has a domain-specific meaning not conveyed by its name,
+document that meaning.
 
-### File headers
+### TODO, FIXME, and similar markers
 
-Rarely useful. Skip unless the file has a *concrete* reason to be loaded with context — a generated file, a vendored patch, a port from another codebase.
+Use the repository's established markers and formatting. State the missing work
+or known failure, and include a tracked issue or concrete removal condition when
+one exists. Avoid assigning TODOs to a person or leaving an unowned vague promise.
+Remove or update the marker when the issue is resolved; comments are not a
+replacement for tracking substantial work.
 
-```ts
-// Vendored from @acme/ui@2.3.1. Edit at your own risk; upstream
-// changes will clobber local edits. See README for the upgrade path.
-```
+### File comments and section headings
 
-A "this file does X" file header is almost always the README's job, not the file's.
+Use a file-level comment only for context that applies to the whole file and
+cannot live in package/module documentation, a README, or API docs. Use section
+comments only when they communicate meaningful grouping or rationale that
+structure and names cannot. Decorative dividers and routine "this file does X"
+headers add noise.
 
-### Section dividers
+## Reviewing comments
 
-```
-// =============================================
-// Validation
-// =============================================
-```
+Review for both missing context and unnecessary text:
 
-Skip. If a section is large enough to need a divider, the file is doing too much. Split it. If a file is small enough that a divider fits on one screen, the divider is decoration.
+1. Find surprising choices, call sites, ordering, guards, workarounds, and
+   constraints. Is the reason or consequence available to a maintainer nearby?
+2. For each comment, ask whether it explains intent, rationale, contract, or a
+   non-obvious consequence—or merely describes visible behavior.
+3. Check that it is accurate, close to the relevant code, concise, and still
+   useful if read without the surrounding conversation.
+4. Remove stale, duplicated, speculative, or misleading comments. Preserve
+   useful project-specific context even when it is longer than one line.
 
-### `// TODO`, `// FIXME`, `// XXX`
+Do not add comments to every function, branch, or phase to make code look
+documented. Add the few comments that prevent real confusion or unsafe changes.
 
-Use the right one:
-- `TODO` — known follow-up, not blocking.
-- `FIXME` — known bug, blocking or near-blocking.
-- `XXX` — a real warning to future readers about something dangerous.
+## Sources
 
-Keep them tight. Always include a ticket / reason when there is one. Remove when done — TODO comments older than the file's lifetime are noise.
+These sources support the distinction between implementation comments and API
+documentation, the focus on rationale, and the expectation that comments add
+information. They are guidance, not a substitute for the target project's
+language conventions.
 
----
+- Google Engineering Practices — [What to look for in a code review, Comments](https://google.github.io/eng-practices/review/reviewer/looking-for.html#comments): comments are usually useful for why rather than what; API documentation has a separate purpose.
+- Google TypeScript Style Guide — [Comments and documentation](https://google.github.io/styleguide/tsguide.html#comments-and-documentation): comments should add information, including rationale at function call sites; JSDoc documents the public surface.
+- Google Java Style Guide — [Javadoc](https://google.github.io/styleguide/javaguide.html#s7-javadoc): public documentation should help users understand purpose and behavior, not mechanically restate signatures.
 
-## Voice rules ("human kind")
-
-Write the comment the way you'd say it out loud reviewing the change. Not as a doc block, not as a textbook entry.
-
-- **One line beats three.** If you can't say it in one line, you've written documentation, not a comment.
-- **Conversational.** Use contractions. Use "because," not "because". Skip "Note that", "Edge case:", "Important:".
-- **Direct.** Name the gotcha. Don't lead with the library. Don't end with "in that case".
-- **No headings.** No markdown lists inside a code comment. No bold titles.
-- **No em-dash padding.** Em-dashes are fine once. Three in one comment is a tell.
-- **No library 101.** The reader knows the library. If a library quirk is non-obvious, name it in one phrase.
-- **Match the file's voice.** A React component file reads differently from a Rust crate. Match the surrounding comments.
-
-### Sample good / bad pairs
-
-```ts
-// BAD — restating the code
-if (!user) return null;
-
-// GOOD — the why (or skip the comment entirely if obvious)
-
-// BAD — library 101
-// React's useState hook returns a tuple of the current value and a setter function
-const [count, setCount] = useState(0);
-
-// GOOD
-// held in a ref so toggling doesn't re-render the table
-const expanded = useRef(false);
-
-// BAD — section header
-// =========================
-// Rendering
-// =========================
-
-// GOOD — split the file, drop the divider
-
-// BAD — formal tone
-// Note that in the case where the user is not authenticated,
-// we must redirect to the login page.
-
-// GOOD
-// not logged in → bounce to login
-```
-
----
-
-## AI tells to drop
-
-If you wrote the comment, you wrote a tell. Drop it.
-
-- `Returns null when …` / `Skips the case where …` — restating behavior.
-- `Edge case:` / `Note that:` / `Important:` — formal section labels.
-- `This is necessary because the library …` — library 101.
-- "In that case" stacked on top of "the consumer considers" stacked on top of "this is needed because".
-- Multi-line paragraphs above a single guard clause.
-- JSDoc with `@param id the user table` (the signature already says `id: string`).
-- Comments that begin with "This function" or "This component" — describe what it *does for the caller*, not what it *is*.
-- Generic AI encouragement: "Great question!", "Let me explain how this works".
-
----
-
-## Grouping
-
-Three comments in a row usually want one comment at the top of the block.
-
-```ts
-// Radix portals close on Escape, focus the previous trigger,
-// and trap focus inside. We rebuild that by hand because the
-// tooltip is rendered outside a Dialog.
-```
-
-vs three separate comments on three lines that say the same thing in three different ways.
-
----
-
-## When you're unsure
-
-Ask three questions:
-
-1. **Does the code already say it?** If yes, skip.
-2. **Does the reader need this in under five seconds?** If no, skip.
-3. **Could I rename a variable / extract a function instead of adding a comment?** Often yes — that's almost always better than the comment.
-
-If the answer to all three is "no, no, no, this comment is the right answer", keep it. Otherwise, delete or refactor.
-
----
-
-## What this skill is not
-
-- Not a tool for leaving JSDoc on every exported function. JSDoc on a trivial getter is noise.
-- Not a license to add section headers, ASCII dividers, or "// ===" banners.
-- Not a way to document business rules. Rules live in docs or code.
-- Not a substitute for fixing unclear names. `data` is the wrong name; rename it, don't comment it.
+Reviewed 2026-12-11.

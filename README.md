@@ -1,6 +1,6 @@
 # Development Standards Skills
 
-This repository is a source collection for agent skills. The installable
+This repository is a source collection for agent skills. Its installable
 first-party skill is [`skills/dev-standards`](skills/dev-standards/SKILL.md).
 It routes development work to the project's categorized standards and includes
 the upstream Google Modern Web Guidance workflow and guide corpus.

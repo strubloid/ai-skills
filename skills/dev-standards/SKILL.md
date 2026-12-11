@@ -33,6 +33,10 @@ the user explicitly asks to change that shared primitive.
    guides that match the task. The original individual skill content is kept as
    detailed guides under this entry point, grouped by concern. Do not load all
    of them for a focused change.
+   Whenever a task reads, writes, reviews, or runs Bruno collection files
+   (`.bru`), always read and follow
+   [`guides/workflow/bruno.md`](guides/workflow/bruno.md), including when the
+   Bruno request is part of a broader feature or API task.
 3. **Treat stack-specific standards as conditional.** Apply a guide only when
    the target project uses that stack or the task matches its scope.
 4. **For browser-platform work, use the official web guidance first.** For
@@ -79,6 +83,9 @@ the user explicitly asks to change that shared primitive.
   tests, safe in-place edits, and comments that explain intent.
 - [`repository-workflow.md`](guides/repository-workflow.md) — environment-file
   privacy, Git safety, and commit-message conventions.
+- [`workflow/bruno.md`](guides/workflow/bruno.md) — generic Bruno collection
+  authoring, execution, API discovery, and credential handling; required for
+  every task involving Bruno files.
 - [`security.md`](guides/security.md) — trust boundaries, authorization,
   injection, secrets, and dependency security.
 - [`source-verification.md`](guides/source-verification.md) — how to verify

@@ -5,6 +5,12 @@ description: Use when writing, editing, or reviewing Tailwind v4 utility classes
 
 # Tailwind canonical classes (v4)
 
+Canonical utility suggestions are not deprecation notices. Treat a class as
+deprecated only when the installed Tailwind package or official docs for that
+version explicitly mark it deprecated. For an equivalent canonical class,
+prefer the canonical form in new or currently edited code without sweeping
+unrelated files.
+
 Tailwind v4 sizing and typography utilities use `--spacing: 0.25rem` as their
 base unit, so any value that resolves to a multiple of `0.25rem` has a
 canonical `<utility>-<number>` form. Decimals are supported (`h-62.5`,
@@ -46,11 +52,11 @@ Every utility driven by `--spacing`, including (not exhaustive):
 Tailwind v4 provides canonical variants for common descendant and attribute
 selectors. Prefer these when they express the same selector:
 
-| Arbitrary variant form | Canonical v4 variant form |
-|---|---|
+| Arbitrary variant form                 | Canonical v4 variant form             |
+| -------------------------------------- | ------------------------------------- |
 | `[&_[data-sticky-header=true]]:sticky` | `**:data-[sticky-header=true]:sticky` |
-| `[&_[data-state=open]]:block` | `**:data-[state=open]:block` |
-| `[&>*]:rounded-md` | `*:rounded-md` |
+| `[&_[data-state=open]]:block`          | `**:data-[state=open]:block`          |
+| `[&>*]:rounded-md`                     | `*:rounded-md`                        |
 
 `**:` targets all descendants; `*:` targets direct children. `data-[name=value]:`
 and `aria-[name=value]:` are built-in data/ARIA variant forms, not a reason to
@@ -58,7 +64,7 @@ wrap the entire selector in `[&...]`.
 
 ```tsx
 <div className="**:data-[sticky-header=true]:sticky">
-  <div data-sticky-header="true">...</div>
+    <div data-sticky-header="true">...</div>
 </div>
 ```
 
@@ -73,7 +79,7 @@ because Tailwind has deprecated arbitrary variants.
 
 Official references (checked against Tailwind CSS v4.3 on 2026-12-01):
 
-- [Hover, focus, and other states](https://tailwindcss.com/docs/hover-focus-and-other-states#child-selectors)
+- [Hover, focus, and other states](Hover, focus, and other states - Core concepts)
 - [Arbitrary variants](https://tailwindcss.com/docs/adding-custom-styles#arbitrary-variants)
 
 ## What stays arbitrary
@@ -157,7 +163,7 @@ no change — already canonical
    reviewable.
 4. **Verify**: after converting, run the project's `lint` and `build`
    commands. Tailwind's compiler will fail to find the canonical class if
-     `--spacing` was overridden — check the project's root theme stylesheet first.
+   `--spacing` was overridden — check the project's root theme stylesheet first.
    For selector conversions, confirm the descendant/direct-child relationship
    is unchanged and inspect the compiled selector or run the relevant UI check
    when practical.
@@ -184,8 +190,8 @@ This silently breaks semantic badges. Example:
 ```ts
 // StatusBadge SIZE_CLASSES — what we tried to write (canonical)
 const SIZE_CLASSES = {
-  sm: "h-5 px-2 py-0.5 text-2.5 [&>svg]:size-2.5!",
-  lg: "h-7 px-2.5 py-1 text-xs [&>svg]:size-3",
+    sm: "h-5 px-2 py-0.5 text-2.5 [&>svg]:size-2.5!",
+    lg: "h-7 px-2.5 py-1 text-xs [&>svg]:size-3",
 };
 
 // And the override for the "info" semantic variant:
@@ -207,7 +213,7 @@ recognize arbitrary values as `text-*` conflicts.
 ```ts
 // SAFE — arbitrary value, doesn't conflict with text-info / text-error
 const SIZE_CLASSES = {
-  sm: "h-5 px-2 py-0.5 text-[0.625rem] [&>svg]:size-2.5!",
+    sm: "h-5 px-2 py-0.5 text-[0.625rem] [&>svg]:size-2.5!",
 };
 ```
 

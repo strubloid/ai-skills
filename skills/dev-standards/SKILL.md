@@ -21,6 +21,17 @@ Implement page-specific styling and behavior through app-level composition,
 wrappers, or project-local components instead. Add a primitive variant only when
 the user explicitly asks to change that shared primitive.
 
+### Mandatory Tailwind utility verification
+
+Whenever writing, editing, or reviewing Tailwind utility classes or related
+diagnostics, load and follow
+[`guides/verify-tailwind-utilities/SKILL.md`](guides/verify-tailwind-utilities/SKILL.md)
+and [`guides/web/tailwind-canonical-utilities.md`](guides/web/tailwind-canonical-utilities.md).
+Check classes against the installed Tailwind version and official docs. Treat a
+canonical-class suggestion as a style recommendation, not a deprecation; use the
+canonical equivalent in the edited code when it is supported and behaviorally
+equivalent. Do not run a broad class-name sweep unless requested.
+
 1. **Understand the task and target project.** Read the relevant code, callers,
    configuration, and nearby examples. Identify the framework, runtime, browser
    support policy, and installed UI or test libraries before choosing a pattern.
@@ -75,6 +86,9 @@ the user explicitly asks to change that shared primitive.
 
 - [`web-and-frontend.md`](guides/web-and-frontend.md) — browser platform,
   accessibility, React, async UI, Tailwind, and component primitives.
+- [`tailwind-canonical-utilities.md`](guides/web/tailwind-canonical-utilities.md)
+  — canonical Tailwind v4 utilities and selector variants; preserve arbitrary
+  values when no equivalent canonical utility exists.
 - [`application-architecture.md`](guides/application-architecture.md) — new app
   foundations, rendering/data flow, state ownership, security, accessibility,
   performance, and end-to-end verification.
@@ -96,6 +110,9 @@ the user explicitly asks to change that shared primitive.
 - [`../verify-supported-apis/SKILL.md`](../verify-supported-apis/SKILL.md) — a
   mandatory pre-implementation gate for checking APIs against installed
   declarations and official versioned migration guidance.
+- [`guides/verify-tailwind-utilities/SKILL.md`](guides/verify-tailwind-utilities/SKILL.md)
+  — verify Tailwind utilities against the installed version and distinguish
+  canonical-class suggestions from actual deprecations.
 
 ## Scope and precedence
 

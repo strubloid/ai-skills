@@ -62,6 +62,9 @@ the user explicitly asks to change that shared primitive.
    For patterns, verify whether current official guidance recommends or
    discourages them instead of calling a style preference a deprecation. See
    `source-verification.md` and `modern-idiomatic-code`.
+   Before adding or changing a version-sensitive API, component, prop, type, or
+   option, also load and follow
+   [`../verify-supported-apis/SKILL.md`](../verify-supported-apis/SKILL.md).
 6. **Make the requested change, not a standards sweep.** Preserve behavior and
    existing names. Keep unrelated improvements separate. For broad modernization,
    inspect and verify findings before changing code.
@@ -90,6 +93,9 @@ the user explicitly asks to change that shared primitive.
   injection, secrets, and dependency security.
 - [`source-verification.md`](guides/source-verification.md) — how to verify
   current practices, version-specific APIs, deprecations, and compatibility.
+- [`../verify-supported-apis/SKILL.md`](../verify-supported-apis/SKILL.md) — a
+  mandatory pre-implementation gate for checking APIs against installed
+  declarations and official versioned migration guidance.
 
 ## Scope and precedence
 

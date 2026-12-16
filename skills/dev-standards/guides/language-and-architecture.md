@@ -7,7 +7,8 @@ existing abstractions, and local conventions before applying these preferences.
 ## Choose specialist guidance
 
 | Concern | Detailed guide | Apply when |
-|---|---|---|
+| ------- | -------------- | ---------- |
+
 | New application and feature architecture | [`application-architecture.md`](application-architecture.md) | Starting a substantial app/feature or choosing rendering, routing, and data-flow boundaries |
 | Security and trust boundaries | [`security.md`](security.md) | Handling untrusted input, credentials, authorization, integrations, or security-sensitive dependencies |
 | General modern code review and language idioms | [`modern-idiomatic-code`](web/modern-idiomatic-code.md) | Reviewing or changing code quality, maintainability, or language patterns |
@@ -23,6 +24,11 @@ existing abstractions, and local conventions before applying these preferences.
 - Prefer inference for obvious local values and explicit types at public
   boundaries. Narrow unknown values before use; avoid casts that conceal a real
   mismatch.
+- Give API calls the endpoint-specific response type at the request boundary.
+  Use the shared collection-envelope type for list endpoints and `void` when a
+  mutation response is intentionally ignored. Keep `unknown` for genuinely
+  dynamic data that is immediately validated and narrowed; do not use it as a
+  stand-in for a known payload shape.
 - Keep asynchronous control flow readable and errors actionable. Use parallel
   execution only for independent work and preserve intentional sequencing.
 - Keep module boundaries aligned with existing architecture. Do not introduce a

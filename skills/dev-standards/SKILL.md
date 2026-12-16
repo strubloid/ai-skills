@@ -32,6 +32,16 @@ canonical-class suggestion as a style recommendation, not a deprecation; use the
 canonical equivalent in the edited code when it is supported and behaviorally
 equivalent. Do not run a broad class-name sweep unless requested.
 
+### Typed API response boundaries
+
+Give every `apiClient.request<T>` call an endpoint-appropriate response type.
+Use the project’s typed collection envelope for list endpoints, a payload type
+for entity responses, and `void` when the response body is intentionally unused.
+Do not use `request<unknown>` and then assert a shape downstream when the
+endpoint contract is known. Reserve `unknown` for genuinely dynamic or
+untrusted values that are validated and narrowed before use; never replace it
+with `any` or an unchecked cast.
+
 1. **Understand the task and target project.** Read the relevant code, callers,
    configuration, and nearby examples. Identify the framework, runtime, browser
    support policy, and installed UI or test libraries before choosing a pattern.

@@ -14,7 +14,7 @@ Restructuring turns a one-line ask into a 50-line diff. The user then has to
 review and revert the structure just to keep the original shape, while still
 accepting the new fields. They asked for one change; they got a rewrite.
 
-This skill is the default for *every* modification task — data adds, mock
+This skill is the default for _every_ modification task — data adds, mock
 updates, component refactors, "apply the new standards", "make this nicer",
 "organize this". Not just data files.
 
@@ -43,10 +43,10 @@ Any time the user asks you to modify a file that already exists:
 - Permission / role tables
 - Storybook stories
 
-This applies even when the ask *sounds* like a refactor: "apply the new
+This applies even when the ask _sounds_ like a refactor: "apply the new
 standards", "make this nicer", "organize the code", "use shadcn only",
-"remove the duplicate". The user's intent in those asks is to *improve*, not to
-*restructure*. An improvement that keeps the shape is almost always preferred
+"remove the duplicate". The user's intent in those asks is to _improve_, not to
+_restructure_. An improvement that keeps the shape is almost always preferred
 over an improvement that reshapes.
 
 ---
@@ -57,43 +57,71 @@ Add the new piece, fix the bug, or apply the new pattern **without changing
 the names, locations, ordering, or surrounding structure** of what was already
 there.
 
+## Preserve observed working behavior
+
+When a user reports that a specific change or request shape works in their
+environment, treat that result as evidence and preserve it. Do not replace it
+with a more elaborate version merely because a reference implementation or
+general convention differs.
+
+For debugging discrepancies:
+
+1. Compare the working and failing behavior, including the exact request,
+   returned data, and date/window semantics where applicable.
+2. Isolate the smallest difference that explains the issue. Do not add
+   normalization, extra filters, fallback logic, or abstractions without
+   evidence that they are needed.
+3. Keep the user's working edit intact unless they explicitly ask to change it
+   or it demonstrably causes a separate defect. If a concern is unproven, state
+   the tradeoff instead of silently overriding the working solution.
+4. Verify against the reported scenario, not only against the reference
+   implementation. A legacy implementation is a comparison point, not proof
+   that its behavior is the desired behavior in the current environment.
+
+Example: if a date-only API filter returns the expected dashboard count while
+matching legacy start/end-of-day normalization does not, keep the demonstrated
+working request. Only change the date boundaries when the API contract or a
+reproducible off-by-one result shows that they are wrong.
+
 ```ts
 // EXISTING
 export const mockOrdersList: Order[] = [
-  {
-    id: 29575799,
-    order: {
-      id: 329310,
-      orderNumber: "ORD-001",
-      // ...
+    {
+        id: 29575799,
+        order: {
+            id: 329310,
+            orderNumber: "ORD-001",
+            // ...
+        },
     },
-  },
-  // ...
+    // ...
 ];
 
 // USER ASKS: "include priority on the order"
 
 // WRONG — restructure
-const sharedOrder329310: OrderData = { id: 329310, /* ... */ };
-const buildItems = (qty: number, unitPrice: number) => [/* ... */ ];
-const order329311: OrderData = { id: 329311, /* ... */ };
+const sharedOrder329310: OrderData = { id: 329310 /* ... */ };
+const buildItems = (qty: number, unitPrice: number) => [
+    /* ... */
+];
+const order329311: OrderData = { id: 329311 /* ... */ };
 export const mockOrdersList: Order[] = [
-  { id: 29575799, order: sharedOrder329310 },
-  // ...
+    { id: 29575799, order: sharedOrder329310 },
+    // ...
 ];
 
 // RIGHT — add the field to every literal that needs it
 export const mockOrdersList: Order[] = [
-  {
-    id: 29575799,
-    order: {
-      id: 329310,
-      orderNumber: "ORD-001",
-      // ...
-      priority: "Standard",
+    {
+        id: 29575799,
+        order: {
+            id: 329310,
+            orderNumber: "ORD-001",
+            // ...
+            priority: "Standard",
+        },
     },
-  },
-  // ...same addition on the other 3 entries
+    // ...same addition on the other 3 entries
 ];
 ```
 
@@ -148,26 +176,26 @@ re-group them, don't rename the trigger button, don't add unrelated actions.
 These are moves that look helpful and almost always aren't. Each one will be
 wrong on most modification tasks:
 
-| Move                                                                 | Why it's wrong                                                                 |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Extract repeated literals into a `const`                              | The repetition was already there. Extracting it is a separate refactor.        |
-| Build a helper that generates the new piece                           | Helpers are for code that runs more than once. A literal that appears once is fine. |
-| Reorder / re-group / alphabetize                                      | The original order encodes history. Don't lose it.                              |
-| Rename existing keys / fields / variables / functions                 | The change is additive. Renames break call sites, tests, mental model.          |
-| Replace `any` / optional fields with stricter types                   | That's a typing pass, not a modification task.                                  |
-| Fold two similar entries into one                                     | They were two entries for a reason. The user can dedupe later.                 |
-| Migrate the file to a "better" structure                              | Different file. Different PR. Different ask.                                    |
-| Move the new piece above older siblings                              | Insertion order in a literal usually matters. Keep it where the user implied. |
-| Comment every addition with `// added for X`                          | The addition is obvious from the diff. Don't leave a tombstone.                |
-| Switch from `useMemo` to module-scope const because "it's static"     | Renames and moves the value. Keep the original name and location.               |
-| Inline a one-line helper just to "save a name"                        | The helper was already there. Don't replace a name with no name.               |
-| Switch from `useCallback` to inline arrow "because the child isn't memoized" | The callback existed. Keep it.                                             |
-| Move a constant from module scope to inside the component as a "standards improvement" | That's a structural change. The constant was there before.                |
-| Reorder a property block                              | Insertion order in a literal usually matters. Keep it where the user implied. |
+| Move                                                                                   | Why it's wrong                                                                      |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Extract repeated literals into a `const`                                               | The repetition was already there. Extracting it is a separate refactor.             |
+| Build a helper that generates the new piece                                            | Helpers are for code that runs more than once. A literal that appears once is fine. |
+| Reorder / re-group / alphabetize                                                       | The original order encodes history. Don't lose it.                                  |
+| Rename existing keys / fields / variables / functions                                  | The change is additive. Renames break call sites, tests, mental model.              |
+| Replace `any` / optional fields with stricter types                                    | That's a typing pass, not a modification task.                                      |
+| Fold two similar entries into one                                                      | They were two entries for a reason. The user can dedupe later.                      |
+| Migrate the file to a "better" structure                                               | Different file. Different PR. Different ask.                                        |
+| Move the new piece above older siblings                                                | Insertion order in a literal usually matters. Keep it where the user implied.       |
+| Comment every addition with `// added for X`                                           | The addition is obvious from the diff. Don't leave a tombstone.                     |
+| Switch from `useMemo` to module-scope const because "it's static"                      | Renames and moves the value. Keep the original name and location.                   |
+| Inline a one-line helper just to "save a name"                                         | The helper was already there. Don't replace a name with no name.                    |
+| Switch from `useCallback` to inline arrow "because the child isn't memoized"           | The callback existed. Keep it.                                                      |
+| Move a constant from module scope to inside the component as a "standards improvement" | That's a structural change. The constant was there before.                          |
+| Reorder a property block                                                               | Insertion order in a literal usually matters. Keep it where the user implied.       |
 
 ---
 
-## When restructuring *is* the right move
+## When restructuring _is_ the right move
 
 The user is asking you to modify something — so don't. Restructure only when:
 
@@ -190,11 +218,12 @@ rename looks harmless in isolation, but every call site and every type
 narrowing has to be updated, and the result is a sprawling diff that the user
 has to review. **Rename only what the user specifically named.** If a
 recommendation in `different-things.md` says "rename `loadUserItems` to
-`getNavItems` for clarity", treat that as a *suggestion*, not a directive —
+`getNavItems` for clarity", treat that as a _suggestion_, not a directive —
 the function name was working, and the file move / typo fix are the real
 fixes.
 
 Symptoms of a rename that should not have happened:
+
 - The function or type was already exported and used in two+ call sites.
 - The new name is subjective ("more descriptive", "more conventional"),
   not required by a code error or a new consumer.
@@ -257,9 +286,9 @@ stays.
 
 - `comment-why-not-what` — add concise rationale where it preserves useful
   context; avoid narrating code the reader can already see.
-- `modern-idiomatic-code` — for the *target* code shape you should be aiming
+- `modern-idiomatic-code` — for the _target_ code shape you should be aiming
   at when applying them in place. Don't replace this skill; this skill is
-  *how* you apply those standards, not *which* standards.
+  _how_ you apply those standards, not _which_ standards.
 - `component-scoped-variables` — when the change genuinely requires moving a value
   inside a component, that is one allowed modification. But do it for the one
   value the user asked about, not for every value in the file.
